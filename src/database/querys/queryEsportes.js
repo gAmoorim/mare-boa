@@ -6,4 +6,23 @@ const queryListarEsportes = async () => {
     .orderBy('id')
 }
 
-module.exports = { queryListarEsportes };
+const queryListarVinculos = async (praiaIds) => {
+    return await knex('praia_esportes as pe')
+    .join('esportes as e', 'e.id', 'pe.esporte_id')
+    .whereIn('pe.praia_id', praiaIds)
+    .select('pe.praia_id', 'e.id as esporte_id', 'e.slug as esporte_slug')
+}
+
+const queryBuscarEsportePorSlug = async (slug) => {
+    return await knex('esportes')
+    .where({ slug })
+    .first()
+}
+
+const queryBuscarVinculo = async (praiaId, esporteId) => {
+    return await knex('praia_esportes')
+    .where({ praia_id: praiaId, esporte_id: esporteId })
+    .first()
+}
+
+module.exports = { queryListarEsportes, queryListarVinculos, queryBuscarEsportePorSlug, queryBuscarVinculo };

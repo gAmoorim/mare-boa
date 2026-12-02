@@ -2,6 +2,7 @@ const { buscarClima, buscarMar } = require('./openMeteoService');
 const { queryListarPraiasAtivas } = require('../database/querys/queryPraias');
 const { queryUpsertPrevisoes } = require('../database/querys/queryPrevisoes');
 const { queryCriarExecucao, queryFinalizarExecucao } = require('../database/querys/queryExecucoesColeta');
+const { recalcularNotas } = require('./calculoNotasService');
 
 // Cada fonte é independente: se uma falha, a outra continua e salva normalmente
 async function executarFonte(fonte, buscar, praias) {
@@ -26,10 +27,23 @@ async function atualizarPrevisoes() {
   const praias = await queryListarPraiasAtivas();
   if (praias.length === 0) throw new Error('Nenhuma praia ativa cadastrada');
 
-  return await Promise.all([
+  const fontes = await Promise.all([
     executarFonte('open-meteo-clima', buscarClima, praias),
     executarFonte('open-meteo-mar', buscarMar, praias),
   ]);
+
+  // Só recalcula se alguma fonte atualizou; falha no cálculo não derruba a coleta
+  let notas = { status: 'ignorado' };
+  if (fontes.some((f) => f.status === 'ok')) {
+    try {
+      notas = { status: 'ok', quantidade: await recalcularNotas() };
+    } catch (erro) {
+      console.error(erro);
+      notas = { status: 'falhou', erro: erro.message };
+    }
+  }
+
+  return { fontes, notas };
 }
 
 module.exports = { atualizarPrevisoes };

@@ -1,15 +1,18 @@
 const express = require('express')
-const { Router } = require('express');
 const { controllerListarEsportes } = require('../controllers/controllerEsportes');
 const { controllerStatusSistema } = require('../controllers/controllerStatus');
-const { controllerAtualizarPrevisoes } = require('../controllers/controllerJobs');
+const { controllerAtualizarPrevisoes, controllerRecalcularNotas } = require('../controllers/controllerJobs');
 const { middlewareSegredoJob } = require('../middlewares/middlewareSegredoJob');
+const { controllerListarPraias, controllerPrevisaoPraia } = require('../controllers/controllerPraias');
 
 const routers = express()
 
 routers.get('/esportes', controllerListarEsportes);
 routers.get('/status', controllerStatusSistema);
 routers.post('/jobs/atualizar', middlewareSegredoJob, controllerAtualizarPrevisoes);
+routers.post('/jobs/recalcular-notas', middlewareSegredoJob, controllerRecalcularNotas);
+routers.get('/praias', controllerListarPraias);
+routers.get('/praias/:slug/previsao', controllerPrevisaoPraia);
 
 
 module.exports = routers

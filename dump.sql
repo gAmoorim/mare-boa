@@ -59,6 +59,7 @@ CREATE TABLE praias (
     janela_swell_inicio_graus SMALLINT CHECK (janela_swell_inicio_graus BETWEEN 0 AND 359),
     janela_swell_fim_graus SMALLINT CHECK (janela_swell_fim_graus BETWEEN 0 AND 359),
     sensivel_a_mare BOOLEAN NOT NULL DEFAULT FALSE,
+    rajada_base_nos
     ativa BOOLEAN NOT NULL DEFAULT TRUE,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
