@@ -3,7 +3,7 @@ const { controllerListarEsportes } = require('../controllers/controllerEsportes'
 const { controllerStatusSistema } = require('../controllers/controllerStatus');
 const { controllerAtualizarPrevisoes, controllerRecalcularNotas } = require('../controllers/controllerJobs');
 const { middlewareSegredoJob } = require('../middlewares/middlewareSegredoJob');
-const { controllerListarPraias, controllerPrevisaoPraia } = require('../controllers/controllerPraias');
+const { controllerListarPraias, controllerPrevisaoPraia, controllerMelhorJanela, controllerPrevisaoSemana, controllerObterPraia, controllerCompararPraias } = require('../controllers/controllerPraias');
 
 const routers = express()
 
@@ -13,6 +13,9 @@ routers.post('/jobs/atualizar', middlewareSegredoJob, controllerAtualizarPreviso
 routers.post('/jobs/recalcular-notas', middlewareSegredoJob, controllerRecalcularNotas);
 routers.get('/praias', controllerListarPraias);
 routers.get('/praias/:slug/previsao', controllerPrevisaoPraia);
-
+routers.get('/praias/:slug/janela', controllerMelhorJanela);
+routers.get('/praias/:slug/semana', controllerPrevisaoSemana);
+routers.get('/praias/:slug', controllerObterPraia)
+routers.get('/comparar', controllerCompararPraias)
 
 module.exports = routers

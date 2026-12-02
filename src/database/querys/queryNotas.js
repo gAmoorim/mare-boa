@@ -13,4 +13,13 @@ const queryUpsertNotas = async (linhas) => {
     })
 }
 
-module.exports = { queryUpsertNotas }
+const queryListarNotasDaPraia = async (praiaId, esporteId, nivel, inicio, fim) => {
+    return await knex('notas')
+    .where({ praia_id: praiaId, esporte_id: esporteId, nivel })
+    .andWhere('data_hora', '>=', inicio)
+    .andWhere('data_hora', '<', fim)
+    .select('data_hora', 'nota', 'veredito', 'bloqueada', 'alertas_seguranca')
+    .orderBy('data_hora')
+}
+
+module.exports = { queryUpsertNotas, queryListarNotasDaPraia }

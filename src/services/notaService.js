@@ -141,7 +141,8 @@ function calcularNotaHora({ esporte, nivel = 'intermediario', praia, hora }) {
   const subnotasFinais = arredondarSubnotas(subnotas);
 
   let bruta = combinar(subnotas, perfil.pesos);
-  if (bruta !== null && subnotas[perfil.critico] < 0.2) bruta = Math.min(bruta, 30);
+  const critico = subnotas[perfil.critico];
+  if (bruta !== null && !ehNulo(critico)) bruta = Math.min(bruta, 30 + 70 * critico);
   const notaBruta = bruta === null ? null : Math.round(bruta);
 
   // Segurança vence tudo: anula a nota, mas guardamos a bruta para explicar

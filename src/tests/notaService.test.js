@@ -57,6 +57,12 @@ test('kitesurf: rajadas muito acima do padrão do modelo bloqueiam', () => {
   assert.ok(r.alertas_seguranca.includes('rajadas_fortes'));
 });
 
+test('kitesurf: nota não tem salto brusco perto do limite de vento', () => {
+  const a = calcularNotaHora({ esporte: 'kitesurf', praia, hora: horaKite({ vento_nos: 9.3, rajada_nos: 13 }) });
+  const b = calcularNotaHora({ esporte: 'kitesurf', praia, hora: horaKite({ vento_nos: 9.5, rajada_nos: 13 }) });
+  assert.ok(Math.abs(b.nota - a.nota) <= 5);
+});
+
 test('kitesurf: rajada típica do modelo (vento + 13) não bloqueia', () => {
   const r = calcularNotaHora({ esporte: 'kitesurf', praia, hora: horaKite({ vento_nos: 18, rajada_nos: 31 }) });
   assert.equal(r.bloqueada, false);

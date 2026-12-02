@@ -5,7 +5,7 @@ const { queryListarPrevisoesDaPraia } = require('../database/querys/queryPreviso
 const { queryUpsertNotas } = require('../database/querys/queryNotas');
 
 const NIVEIS = ['iniciante', 'intermediario', 'avancado'];
-const VERSAO_CALCULO = 3; // aumente ao mudar pesos/limites em perfisNotaUtil.js
+const VERSAO_CALCULO = 4; // aumente ao mudar pesos/limites em perfisNotaUtil.js
 
 async function recalcularNotas({ praiaId = null, esporteId = null } = {}) {
   const praias = await queryListarPraiasParaNota(praiaId);
