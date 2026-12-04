@@ -3,6 +3,7 @@ const { queryListarPraiasAtivas } = require('../database/querys/queryPraias');
 const { queryUpsertPrevisoes } = require('../database/querys/queryPrevisoes');
 const { queryCriarExecucao, queryFinalizarExecucao } = require('../database/querys/queryExecucoesColeta');
 const { recalcularNotas } = require('./calculoNotasService');
+const { processarAlertas } = require('./alertasService');
 
 // Cada fonte é independente: se uma falha, a outra continua e salva normalmente
 async function executarFonte(fonte, buscar, praias) {
@@ -43,7 +44,18 @@ async function atualizarPrevisoes() {
     }
   }
 
-  return { fontes, notas };
+  // Alertas só rodam se as notas acabaram de ser recalculadas; falha aqui não derruba a coleta
+  let alertas = { status: 'ignorado' };
+  if (notas.status === 'ok') {
+    try {
+      alertas = { status: 'ok', ...(await processarAlertas()) };
+    } catch (erro) {
+      console.error(erro);
+      alertas = { status: 'falhou', erro: erro.message };
+    }
+  }
+
+  return { fontes, notas, alertas };
 }
 
 module.exports = { atualizarPrevisoes };

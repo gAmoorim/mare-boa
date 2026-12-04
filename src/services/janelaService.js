@@ -14,10 +14,10 @@ const HORA_MS = 3600000;
 const media = (horas) => horas.reduce((soma, h) => soma + h.nota, 0) / horas.length;
 const elegivel = (h) => h.nota !== null && !h.bloqueada && h.nota >= NOTA_MINIMA_JANELA;
 
-function filtrarHorasDeLuz(horas) {
+function filtrarHorasDeLuz(horas, horaInicio = HORA_INICIO_LUZ, horaFim = HORA_FIM_LUZ) {
   return horas.filter((h) => {
     const hora = horaLocalFortaleza(h.data_hora);
-    return hora >= HORA_INICIO_LUZ && hora < HORA_FIM_LUZ;
+    return hora >= horaInicio && hora < horaFim;
   });
 }
 
@@ -87,8 +87,8 @@ function melhorJanela(horas) {
 }
 
 // horas: notas de UM dia, em ordem. aPartirDe: ignora horas anteriores (usado para "hoje")
-function resumirDia(horas, { aPartirDe = null } = {}) {
-  const consideradas = filtrarHorasDeLuz(horas)
+function resumirDia(horas, { aPartirDe = null, horaInicio = HORA_INICIO_LUZ, horaFim = HORA_FIM_LUZ } = {}) {
+  const consideradas = filtrarHorasDeLuz(horas, horaInicio, horaFim)
     .filter((h) => !aPartirDe || new Date(h.data_hora) >= aPartirDe);
 
   const base = {

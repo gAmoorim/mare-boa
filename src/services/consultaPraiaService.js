@@ -1,15 +1,11 @@
 const { queryBuscarPraiaPorSlug } = require('../database/querys/queryPraias');
 const { queryBuscarEsportePorSlug, queryBuscarVinculo } = require('../database/querys/queryEsportes');
+const { ErroHttp } = require('../utils/erroHttpUtil');
 
 const ESPORTES = ['kitesurf', 'surf', 'sup']
 const NIVEIS = ['iniciante', 'intermediario', 'avancado']
 
-class ErroConsulta extends Error {
-    constructor(status, mensagem) {
-        super(mensagem)
-        this.status = status
-    }
-}
+const ErroConsulta = ErroHttp;
 
 async function resolverPraiaEsporte(slug, esporte, nivel = 'intermediario') {
   if (!esporte) throw new ErroConsulta(400, 'Informe o esporte');

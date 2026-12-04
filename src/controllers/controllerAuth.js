@@ -3,7 +3,8 @@ const {
     queryBuscarUsuarioPorEmail,
     queryBuscarUsuarioPorGoogleId, queryCriarUsuarioGoogle,
     queryCriarUsuario, queryVincularGoogle,
-    queryMarcarEmailVerificado
+    queryMarcarEmailVerificado,
+    queryAtualizarSenha
 } = require('../database/querys/queryUsuarios')
 const { criarEEnviarCodigo, podeReenviar, validarCodigo } = require('../services/codigoService');
 const { ErroHttp, responderErro } = require('../utils/erroHttpUtil');

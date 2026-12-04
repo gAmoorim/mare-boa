@@ -58,6 +58,20 @@ const queryAtualizarSenha = async (id, senhaHash) => {
     .update({ senha_hash: senhaHash, email_verificado: true, atualizado_em: knex.fn.now() })
 }
 
+const queryAtualizarNome = async (id, nome) => {
+    const [usuario] = await knex('usuarios')
+    .where({ id })
+    .update({ nome, atualizado_em: knex.fn.now() })
+    .returning([ 'id', 'nome', 'email', 'tipo', 'email_verificado' ])
+    return usuario
+}
+
+const queryExcluirUsuario = async (id) => {
+    return await knex('usuarios')
+    .where({id})
+    .del()
+}
+
 module.exports = {
     queryBuscarUsuarioPorEmail,
     queryBuscarUsuarioPorId,
@@ -66,5 +80,7 @@ module.exports = {
     queryCriarUsuarioGoogle,
     queryVincularGoogle,
     queryBuscarUsuarioPorGoogleId,
-    queryAtualizarSenha
+    queryAtualizarSenha,
+    queryAtualizarNome,
+    queryExcluirUsuario
 };

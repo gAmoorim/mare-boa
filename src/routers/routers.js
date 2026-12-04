@@ -1,12 +1,16 @@
 const express = require('express')
 const { controllerListarEsportes } = require('../controllers/controllerEsportes');
 const { controllerStatusSistema } = require('../controllers/controllerStatus');
-const { controllerAtualizarPrevisoes, controllerRecalcularNotas } = require('../controllers/controllerJobs');
+const { controllerAtualizarPrevisoes, controllerRecalcularNotas, controllerProcessarAlertas } = require('../controllers/controllerJobs');
 const { middlewareSegredoJob } = require('../middlewares/middlewareSegredoJob');
 const { controllerListarPraias, controllerPrevisaoPraia, controllerMelhorJanela, controllerPrevisaoSemana, controllerObterPraia, controllerCompararPraias } = require('../controllers/controllerPraias');
 const { controllerRegistrarUsuario, controllerVerificarEmail, controllerReenviarCodigo, controllerLogin, controllerLoginGoogle, controllerConfirmarCodigoGoogle, controllerRedefinirSenha, controllerEsqueciSenha } = require('../controllers/controllerAuth');
-const { controllerObterMeusDados } = require('../controllers/controllerUsuarios');
+const { controllerObterMeusDados, controllerAtualizarMeusDados, controllerDefinirSenha, controllerExcluirConta } = require('../controllers/controllerUsuarios');
 const { middlewareAutenticar } = require('../middlewares/middlewareAutenticar');
+const {
+  controllerCriarAlerta, controllerListarAlertas, controllerAtualizarAlerta,
+  controllerAlternarAlerta, controllerExcluirAlerta, controllerDescadastrarAlerta,
+} = require('../controllers/controllerAlertas');
 
 const routers = express()
 
@@ -30,5 +34,16 @@ routers.post('/auth/google', controllerLoginGoogle);
 routers.post('/auth/google/confirmar', controllerConfirmarCodigoGoogle);
 routers.post('/auth/esqueci-senha', controllerEsqueciSenha);
 routers.post('/auth/redefinir-senha', controllerRedefinirSenha);
+routers.put('/usuarios/me', middlewareAutenticar, controllerAtualizarMeusDados);
+routers.put('/usuarios/me/senha', middlewareAutenticar, controllerDefinirSenha);
+routers.delete('/usuarios/me', middlewareAutenticar, controllerExcluirConta);
+
+routers.post('/jobs/alertas', middlewareSegredoJob, controllerProcessarAlertas);
+routers.get('/alertas', middlewareAutenticar, controllerListarAlertas);
+routers.post('/alertas', middlewareAutenticar, controllerCriarAlerta);
+routers.put('/alertas/:id', middlewareAutenticar, controllerAtualizarAlerta);
+routers.patch('/alertas/:id/ativo', middlewareAutenticar, controllerAlternarAlerta);
+routers.delete('/alertas/:id', middlewareAutenticar, controllerExcluirAlerta);
+routers.get('/alertas/descadastrar/:token', controllerDescadastrarAlerta);
 
 module.exports = routers
