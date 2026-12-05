@@ -1,16 +1,17 @@
 const express = require('express')
+
 const { controllerListarEsportes } = require('../controllers/controllerEsportes');
 const { controllerStatusSistema } = require('../controllers/controllerStatus');
 const { controllerAtualizarPrevisoes, controllerRecalcularNotas, controllerProcessarAlertas } = require('../controllers/controllerJobs');
-const { middlewareSegredoJob } = require('../middlewares/middlewareSegredoJob');
 const { controllerListarPraias, controllerPrevisaoPraia, controllerMelhorJanela, controllerPrevisaoSemana, controllerObterPraia, controllerCompararPraias } = require('../controllers/controllerPraias');
 const { controllerRegistrarUsuario, controllerVerificarEmail, controllerReenviarCodigo, controllerLogin, controllerLoginGoogle, controllerConfirmarCodigoGoogle, controllerRedefinirSenha, controllerEsqueciSenha } = require('../controllers/controllerAuth');
 const { controllerObterMeusDados, controllerAtualizarMeusDados, controllerDefinirSenha, controllerExcluirConta } = require('../controllers/controllerUsuarios');
+const { controllerCriarAlerta, controllerListarAlertas, controllerAtualizarAlerta,controllerAlternarAlerta, controllerExcluirAlerta, controllerDescadastrarAlerta } = require('../controllers/controllerAlertas');
+const { controllerAdminListarPraias, controllerCriarPraia, controllerAtualizarPraia,controllerDesativarPraia, controllerVincularEsporte, controllerDesvincularEsporte } = require('../controllers/controllerAdminPraias');
+
+const { middlewareAdmin } = require('../middlewares/middlewareAdmin');
 const { middlewareAutenticar } = require('../middlewares/middlewareAutenticar');
-const {
-  controllerCriarAlerta, controllerListarAlertas, controllerAtualizarAlerta,
-  controllerAlternarAlerta, controllerExcluirAlerta, controllerDescadastrarAlerta,
-} = require('../controllers/controllerAlertas');
+const { middlewareSegredoJob } = require('../middlewares/middlewareSegredoJob');
 
 const routers = express()
 
@@ -45,5 +46,15 @@ routers.put('/alertas/:id', middlewareAutenticar, controllerAtualizarAlerta);
 routers.patch('/alertas/:id/ativo', middlewareAutenticar, controllerAlternarAlerta);
 routers.delete('/alertas/:id', middlewareAutenticar, controllerExcluirAlerta);
 routers.get('/alertas/descadastrar/:token', controllerDescadastrarAlerta);
+
+routers.use('/admin', middlewareAutenticar, middlewareAdmin);
+routers.get('/admin/praias', controllerAdminListarPraias);
+routers.post('/admin/praias', controllerCriarPraia);
+routers.put('/admin/praias/:id', controllerAtualizarPraia);
+routers.patch('/admin/praias/:id/ativa', controllerDesativarPraia);
+routers.post('/admin/praias/:id/esportes', controllerVincularEsporte);
+routers.delete('/admin/praias/:id/esportes/:esporte', controllerDesvincularEsporte);
+routers.post('/admin/notas/recalcular', controllerRecalcularNotas);
+routers.get('/jobs/atualizar', middlewareSegredoJob, controllerAtualizarPrevisoes);
 
 module.exports = routers

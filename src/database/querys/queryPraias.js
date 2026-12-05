@@ -40,4 +40,49 @@ const queryListarPraiasComNota = async (esporteSlug, nivel, horaCheia) => {
             'n.nota', 'n.veredito', 'n.bloqueada', 'n.alertas_seguranca')
 }
 
-module.exports = { queryListarPraiasAtivas, queryListarPraiasParaNota, queryListarPraiasComNota, queryBuscarPraiaPorSlug };
+const queryBuscarPraiaPorId = async (id) => {
+    return await knex('praias')
+    .where({ id })
+    .first()
+}
+
+// Inclui praias desativadas: o slug é único em todas
+const queryExisteSlug = async (slug) => {
+    const linha = await knex('praias')
+    .where({ slug })
+    .first('id')
+    return Boolean(linha)
+}
+
+const queryListarTodasPraias = async () => {
+    return await knex('praias')
+    .orderBy('id')
+}
+
+const queryCriarPraiaComEsportes = async (dados, esporteIds) => {
+    return await knex.transaction(async (trx) => {
+        const [praia] = await trx('praias').insert(dados).returning('*')
+        await trx('praia_esportes').insert(
+            esporteIds.map((esporte_id) => ({ praia_id: praia.id, esporte_id }))
+        )
+        return praia
+    })
+}
+
+const queryAtualizarPraia = async (id, dados) => {
+    return await knex('praias')
+    .where({ id })
+    .update({ ...dados, atualizado_em: knex.fn.now() })
+}
+
+module.exports = { 
+    queryListarPraiasAtivas,
+    queryListarPraiasParaNota, 
+    queryListarPraiasComNota, 
+    queryBuscarPraiaPorSlug,
+    queryBuscarPraiaPorId,
+    queryExisteSlug,
+    queryListarTodasPraias,
+    queryCriarPraiaComEsportes,
+    queryAtualizarPraia
+};

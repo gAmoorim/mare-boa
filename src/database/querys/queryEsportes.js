@@ -33,4 +33,30 @@ const queryListarEsportesDaPraia = async (praiaId) => {
     .orderBy('e.id')
 }
 
-module.exports = { queryListarEsportes, queryListarVinculos, queryBuscarEsportePorSlug, queryBuscarVinculo, queryListarEsportesDaPraia };
+const queryListarEsportesPorSlugs = async (slugs) => {
+    return await knex('esportes')
+    .whereIn('slug', slugs)
+    .select('id', 'slug', 'nome')
+}
+
+const queryVincularEsporte = async (praiaId, esporteId, observacoes) => {
+    return await knex('praia_esportes')
+    .insert({ praia_id: praiaId, esporte_id: esporteId, observacoes: observacoes ?? null })
+}
+
+// Remove o vínculo e tudo que dependia dele: notas e alertas daquela praia e esporte
+const queryDesvincularEsporte = async (praiaId, esporteId) => {
+    return await knex.transaction(async (trx) => {
+        await trx('praia_esportes').where({ praia_id: praiaId, esporte_id: esporteId }).del()
+        await trx('notas').where({ praia_id: praiaId, esporte_id: esporteId }).del()
+        const alertasRemovidos = await trx('alertas').where({ praia_id: praiaId, esporte_id: esporteId }).del()
+        return { alertas_removidos: alertasRemovidos }
+    })
+}
+
+module.exports = { 
+    queryListarEsportes, queryListarVinculos, 
+    queryBuscarEsportePorSlug, queryBuscarVinculo, 
+    queryListarEsportesDaPraia, queryListarEsportesPorSlugs,
+    queryVincularEsporte, queryDesvincularEsporte
+};

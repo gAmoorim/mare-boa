@@ -1,0 +1,21 @@
+name: Atualizar previsões
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar a API
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 120 --retry 2 --retry-delay 10 \
+            -X POST "$API_URL/jobs/atualizar" \
+            -H "x-job-secret: $JOB_SECRET"
