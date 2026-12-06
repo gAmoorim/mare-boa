@@ -34,10 +34,15 @@ const queryListarPraiasComNota = async (esporteSlug, nivel, horaCheia) => {
         .andOnVal('n.nivel', '=', nivel)
         .andOnVal('n.data_hora', '=', horaCheia)
     })
+    .leftJoin('previsoes_horarias as ph', function () {
+        this.on('ph.praia_id', 'p.id')
+        .andOnVal('ph.data_hora', '=', horaCheia)
+    })
     .where('p.ativa', true)
     .andWhere('e.slug', esporteSlug)
-    .select('p.slug', 'p.nome', 'p.latitude', 'p.longitude',
-            'n.nota', 'n.veredito', 'n.bloqueada', 'n.alertas_seguranca')
+    .select('p.id', 'p.slug', 'p.nome', 'p.latitude', 'p.longitude', 'p.orientacao_costa_graus',
+            'e.id as esporte_id', 'n.nota', 'n.veredito', 'n.bloqueada', 'n.alertas_seguranca',
+            'ph.vento_nos', 'ph.direcao_vento_graus')
 }
 
 const queryBuscarPraiaPorId = async (id) => {

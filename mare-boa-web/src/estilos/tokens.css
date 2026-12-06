@@ -1,0 +1,25 @@
+:root {
+  --mar: #062a47;
+  --mar-claro: #0b3d63;
+  --mar-linha: #1f5f8f;
+  --sol: #ffc21a;
+  --espuma: #f1f8fc;
+  --papel: #ffffff;
+  --tinta: #0a1a24;
+  --nevoa: #41525c;
+  --suave: #b8d4e6;
+  --linha: #cfe0ea;
+
+  --otimo-fundo: #2bd67b;   --otimo-texto: #04281a;
+  --bom-fundo: #b6e84a;     --bom-texto: #1c2a03;
+  --regular-fundo: #ffc21a; --regular-texto: #3b2600;
+  --fraco-fundo: #ff8a3d;   --fraco-texto: #3b1500;
+  --nao-fundo: #ff5c5c;     --nao-texto: #3a0505;
+  --sem-fundo: #dfe7ec;     --sem-texto: #33434c;
+
+  --raio-m: 12px;
+  --raio-g: 16px;
+  --largura-max: 1200px;
+  --fonte: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-titulo: 'Bricolage Grotesque', 'Atkinson Hyperlegible', system-ui, sans-serif;
+}

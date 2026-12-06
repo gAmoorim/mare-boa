@@ -2,7 +2,7 @@ const { queryListarPraiasComNota, queryBuscarPraiaPorSlug } = require('../databa
 const { queryBuscarEsportePorSlug, queryBuscarVinculo, queryListarEsportesDaPraia } = require('../database/querys/queryEsportes');
 const { queryBuscarUltimasAtualizacoes, queryListarPrevisoesComNota } = require('../database/querys/queryPrevisoes');
 const { classificarDirecao, diferencaAngular, ehNulo } = require('../utils/scoringUtil');
-const { queryListarNotasDaPraia } = require('../database/querys/queryNotas');
+const { queryListarNotasDaPraia, queryListarNotasDasPraias } = require('../database/querys/queryNotas');
 const { resumirDia } = require('../services/janelaService');
 const { resolverPraiaEsporte, ErroConsulta } = require('../services/consultaPraiaService');
 const { inicioDoDiaFortaleza, inicioDoDiaPorData, dataLocalFortaleza, horaLocalFortaleza } = require('../utils/dataUtil');
@@ -28,14 +28,29 @@ async function controllerListarPraias(req, res) {
 
     const horaCheia = new Date();
     horaCheia.setUTCMinutes(0, 0, 0);
+    const hoje = inicioDoDiaFortaleza();
+    const amanha = new Date(hoje.getTime() + DIA_MS);
+    const horaLocal = horaLocalFortaleza(horaCheia);
 
     const [linhas, atualizacoes] = await Promise.all([
       queryListarPraiasComNota(esporte, nivel, horaCheia),
       queryBuscarUltimasAtualizacoes(),
     ]);
 
-    const praias = linhas
-      .map((p) => ({
+    const notas = linhas.length
+      ? await queryListarNotasDasPraias(
+          linhas.map((l) => l.id), linhas[0].esporte_id, nivel, hoje, new Date(hoje.getTime() + 2 * DIA_MS)
+        )
+      : [];
+
+    const recorte = (r) => ({ janela: r.janela, nota_dia: r.nota_dia, veredito: r.veredito, bloqueada: r.bloqueada });
+
+    const praias = linhas.map((p) => {
+      const dela = notas.filter((n) => n.praia_id === p.id);
+      const resumoHoje = resumirDia(dela.filter((n) => new Date(n.data_hora) < amanha), { aPartirDe: horaCheia });
+      const resumoAmanha = resumirDia(dela.filter((n) => new Date(n.data_hora) >= amanha));
+
+      return {
         slug: p.slug,
         nome: p.nome,
         latitude: Number(p.latitude),
@@ -44,14 +59,21 @@ async function controllerListarPraias(req, res) {
         veredito: p.veredito ?? 'sem_dados',
         bloqueada: p.bloqueada ?? false,
         alertas_seguranca: p.alertas_seguranca ?? [],
-      }))
-      .sort((a, b) => pontosDeOrdem(b) - pontosDeOrdem(a));
+        vento_nos: p.vento_nos ?? null,
+        direcao_relativa: ehNulo(p.direcao_vento_graus)
+          ? null
+          : classificarDirecao(diferencaAngular(p.direcao_vento_graus, p.orientacao_costa_graus)),
+        hoje: recorte(resumoHoje),
+        amanha: recorte(resumoAmanha),
+      };
+    });
 
     res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
       esporte,
       nivel,
       hora_referencia: horaCheia,
+      luz: horaLocal >= 5 && horaLocal < 18,
       atualizado_em: atualizacoes,
       desatualizado: {
         clima: desatualizado(atualizacoes.clima),
