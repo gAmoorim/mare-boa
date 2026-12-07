@@ -1,15 +1,25 @@
-import { Link, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+
+function ScrollAoTopo() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 export default function Layout() {
   return (
     <div className="app">
+      <ScrollAoTopo />
       <header className="topo">
         <div className="topo__interno">
           <Link to="/" className="marca">
             <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#ffc21a" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
               <path d="M2 12c4-5 8-5 13 0s9 5 13 0M2 21c4-5 8-5 13 0s9 5 13 0" />
             </svg>
-              Maré Boa
+            Maré Boa
           </Link>
         </div>
       </header>

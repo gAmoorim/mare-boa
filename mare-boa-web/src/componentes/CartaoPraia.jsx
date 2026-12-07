@@ -1,20 +1,24 @@
 import { Link } from 'react-router-dom';
 import SeloVeredito from './SeloVeredito.jsx';
-import { faixaJanela } from '../utils/formato.js';
+import { linhasDeJanela } from '../utils/referencia.js';
 
-export default function CartaoPraia({ praia, referencia, luz, destaque = false }) {
-  const { nota, veredito, janela, quando } = referencia;
+export default function CartaoPraia({ praia, referencia, luz, destaque = false, ativo = false, aoDestacar }) {
+  const { nota, veredito } = referencia;
 
   const vento = luz && praia.vento_nos !== null
     ? `Vento ${Math.round(praia.vento_nos)} nós${praia.direcao_relativa ? ` · ${praia.direcao_relativa}` : ''}`
     : null;
-  const textoJanela = janela
-    ? `Melhor janela ${quando}: ${faixaJanela(janela)}`
-    : `Sem janela boa ${quando}`;
 
   return (
     <li>
-      <Link to={`/praia/${praia.slug}`} className={`cartao${destaque ? ' cartao--destaque' : ''}`}>
+      <Link
+        to={`/praia/${praia.slug}`}
+        className={`cartao${destaque ? ' cartao--destaque' : ''}${ativo ? ' cartao--ativo' : ''}`}
+        onMouseEnter={() => aoDestacar?.(praia.slug)}
+        onMouseLeave={() => aoDestacar?.(null)}
+        onFocus={() => aoDestacar?.(praia.slug)}
+        onBlur={() => aoDestacar?.(null)}
+      >
         <span className="nota" data-v={veredito ?? 'sem_dados'}>{nota ?? '—'}</span>
         <span className="cartao__texto">
           <span className="cartao__nome">
@@ -22,7 +26,9 @@ export default function CartaoPraia({ praia, referencia, luz, destaque = false }
             <SeloVeredito veredito={veredito} />
           </span>
           {vento && <span className="cartao__linha">{vento}</span>}
-          <span className="cartao__linha">{textoJanela}</span>
+          {linhasDeJanela(praia, luz).map((linha) => (
+            <span key={linha} className="cartao__linha">{linha}</span>
+          ))}
         </span>
       </Link>
     </li>

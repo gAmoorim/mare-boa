@@ -1,13 +1,16 @@
+import { lazy, Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/cliente.js';
 import { ESPORTES } from '../utils/veredito.js';
-import { faixaJanela } from '../utils/formato.js';
-import { prepararLista } from '../utils/referencia.js';
+import { prepararLista, linhasDeJanela } from '../utils/referencia.js';
 import { usePreferencias } from '../hooks/usePreferencias.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
 import CartaoPraia from '../componentes/CartaoPraia.jsx';
 import '../estilos/home.css';
+
+const MapaPraias = lazy(() => import('../componentes/MapaPraias.jsx'));
 
 function titulo(esporteNome, quando, otimas, boas) {
   if (otimas > 0) return `${otimas} ${otimas === 1 ? 'praia ótima' : 'praias ótimas'} para ${esporteNome} ${quando}`;
@@ -18,6 +21,12 @@ function titulo(esporteNome, quando, otimas, boas) {
 export default function Home() {
   const [{ esporte, nivel }, atualizarPrefs] = usePreferencias();
   const esporteNome = ESPORTES.find((e) => e.slug === esporte)?.nome ?? esporte;
+
+  const desktop = useMediaQuery('(min-width: 960px)');
+  const [aba, setAba] = useState('lista');
+  const [destaque, setDestaque] = useState(null);
+  const destacarDaLista = (slug) => setDestaque(slug ? { slug, origem: 'lista' } : null);
+  const destacarDoMapa = (slug) => setDestaque(slug ? { slug, origem: 'mapa' } : null);
 
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['praias', esporte, nivel],
@@ -31,6 +40,9 @@ export default function Home() {
   const otimas = lista.filter((i) => i.ref.veredito === 'otimo').length;
   const boas = lista.filter((i) => i.ref.veredito === 'bom').length;
   const melhor = lista.find((i) => i.ref.nota !== null && !i.ref.bloqueada);
+
+  const mostrarLista = desktop || aba === 'lista';
+  const mostrarMapa = desktop || aba === 'mapa';
 
   return (
     <>
@@ -46,12 +58,14 @@ export default function Home() {
             <div className="melhor">
               <span className="melhor__nota" data-v={melhor.ref.veredito}>{melhor.ref.nota}</span>
               <div>
-                <p className="melhor__rotulo">{luz ? 'Melhor agora' : 'Melhor amanhã'}</p>
+                <p className="melhor__rotulo">{luz ? 'Maior nota agora' : 'Melhor amanhã'}</p>
                 <p className="melhor__nome">{melhor.praia.nome}</p>
-                <p className="melhor__linha">
-                  {melhor.ref.janela ? `Janela: ${faixaJanela(melhor.ref.janela)}` : `Sem janela boa ${quando}`}
-                  {luz && melhor.praia.vento_nos !== null ? ` · vento ${Math.round(melhor.praia.vento_nos)} nós` : ''}
-                </p>
+                {linhasDeJanela(melhor.praia, luz).map((linha) => (
+                  <p key={linha} className="melhor__linha">{linha}</p>
+                ))}
+                {luz && melhor.praia.vento_nos !== null && (
+                  <p className="melhor__linha">Vento {Math.round(melhor.praia.vento_nos)} nós</p>
+                )}
               </div>
             </div>
           )}
@@ -61,38 +75,68 @@ export default function Home() {
         </svg>
       </section>
 
+      {!desktop && (
+        <div className="limite">
+          <div className="abas" role="group" aria-label="Visualização">
+            <button type="button" className="aba" aria-pressed={aba === 'lista'} onClick={() => setAba('lista')}>Lista</button>
+            <button type="button" className="aba" aria-pressed={aba === 'mapa'} onClick={() => setAba('mapa')}>Mapa</button>
+          </div>
+        </div>
+      )}
+
       <div className="limite home__grade">
-        <section aria-labelledby="titulo-lista" className={isPlaceholderData ? 'home--carregando' : undefined}>
-          <h2 id="titulo-lista" className="home__subtitulo">
-            {data ? `${lista.length} ${lista.length === 1 ? 'praia' : 'praias'}, da melhor para a pior` : 'Praias'}
-          </h2>
+        {mostrarLista && (
+          <section aria-labelledby="titulo-lista" className={isPlaceholderData ? 'home--carregando' : undefined}>
+            <h2 id="titulo-lista" className="home__subtitulo">
+              {data ? `${lista.length} ${lista.length === 1 ? 'praia' : 'praias'}, da melhor para a pior` : 'Praias'}
+            </h2>
 
-          {isPending && (
-            <div className="lista" aria-busy="true">
-              {[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto" />)}
-            </div>
-          )}
+            {isPending && (
+              <div className="lista" aria-busy="true">
+                {[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto" />)}
+              </div>
+            )}
 
-          {isError && !data && (
-            <div className="erro" role="alert">
-              <p>{error.message}</p>
-              <button type="button" className="botao" onClick={() => refetch()}>Tentar de novo</button>
-            </div>
-          )}
+            {isError && !data && (
+              <div className="erro" role="alert">
+                <p>{error.message}</p>
+                <button type="button" className="botao" onClick={() => refetch()}>Tentar de novo</button>
+              </div>
+            )}
 
-          {data && lista.length === 0 && <p>Nenhuma praia cadastrada para este esporte ainda.</p>}
+            {data && lista.length === 0 && <p>Nenhuma praia cadastrada para este esporte ainda.</p>}
 
-          {lista.length > 0 && (
-            <ul className="lista">
-              {lista.map(({ praia, ref }, i) => (
-                <CartaoPraia key={praia.slug} praia={praia} referencia={ref} luz={luz} destaque={i === 0 && melhor?.praia === praia} />
-              ))}
-            </ul>
-          )}
-        </section>
+            {lista.length > 0 && (
+              <ul className="lista">
+                {lista.map(({ praia, ref }) => (
+                  <CartaoPraia
+                    key={praia.slug}
+                    praia={praia}
+                    referencia={ref}
+                    luz={luz}
+                    destaque={melhor?.praia === praia}
+                    ativo={destaque?.origem === 'mapa' && destaque.slug === praia.slug}
+                    aoDestacar={destacarDaLista}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
-        {/* Reserva do mapa: a Etapa 3 troca este bloco pelo mapa de verdade */}
-        <aside className="mapa-reserva">O mapa chega na próxima etapa.</aside>
+        {mostrarMapa && (
+          <div className="home__mapa">
+            {data && lista.length > 0 ? (
+              <Suspense fallback={<div className="mapa-reserva">Carregando o mapa…</div>}>
+                <MapaPraias itens={lista} ativa={destaque?.origem === 'lista' ? destaque.slug : null}
+                  aoPassarMouse={destacarDoMapa} 
+                />
+              </Suspense>
+            ) : (
+              <div className="mapa-reserva">{isPending ? 'Carregando o mapa…' : 'Mapa indisponível sem dados.'}</div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

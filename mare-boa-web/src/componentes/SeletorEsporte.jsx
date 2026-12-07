@@ -1,10 +1,12 @@
 import { ESPORTES, NIVEIS } from '../utils/veredito.js';
 
-export default function SeletorEsporte({ esporte, nivel, aoMudar }) {
+export default function SeletorEsporte({ esporte, nivel, aoMudar, disponiveis }) {
+  const opcoes = disponiveis ? ESPORTES.filter((e) => disponiveis.includes(e.slug)) : ESPORTES;
+
   return (
     <div className="seletor">
       <div className="seletor__esportes" role="group" aria-label="Esporte">
-        {ESPORTES.map((e) => (
+        {opcoes.map((e) => (
           <button
             key={e.slug}
             type="button"
