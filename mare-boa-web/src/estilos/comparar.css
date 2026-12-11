@@ -1,0 +1,58 @@
+.comparar { padding-top: 16px; padding-bottom: 48px; }
+
+.escolha { margin: 0 0 16px; padding: 16px; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio-g); }
+.escolha legend { padding: 0 6px; font-weight: 700; }
+.escolha__grade { display: flex; flex-wrap: wrap; gap: 8px; }
+.escolha__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 2px solid var(--linha);
+  border-radius: 22px;
+  background: var(--papel);
+  font-weight: 700;
+  cursor: pointer;
+}
+.escolha__item input { width: 20px; height: 20px; accent-color: var(--mar); }
+.escolha__item--on { border-color: var(--mar); background: #e8f3fa; }
+.escolha__item:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.escolha__aviso { margin: 10px 0 0; font-weight: 700; color: var(--regular-texto); }
+
+.quando { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.quando label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.quando select {
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--linha);
+  border-radius: 22px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 700;
+}
+
+.resultado__resumo { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+
+.comp__rolagem { overflow-x: auto; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio-g); }
+.comp { width: 100%; border-collapse: collapse; }
+.comp th, .comp td { min-width: 140px; padding: 12px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--linha); }
+.comp tbody tr:last-child th, .comp tbody tr:last-child td { border-bottom: 0; }
+.comp thead th { font: 800 18px var(--fonte-titulo); vertical-align: bottom; }
+.comp thead th a { color: var(--tinta); }
+.comp tbody th { min-width: 110px; color: var(--nevoa); font-size: 14px; font-weight: 700; }
+.comp tbody th, .comp thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--papel); }
+.comp__melhor { background: #e8f3fa; }
+.comp__selo {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--sol);
+  color: #2b1d00;
+  font: 700 12px var(--fonte);
+}
+.comp__nota { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.comp__alerta { color: var(--nao-texto); font-weight: 700; }

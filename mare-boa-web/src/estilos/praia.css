@@ -98,3 +98,60 @@ a.botao { display: inline-flex; align-items: center; text-decoration: none; }
 .dica p { margin: 0; }
 .dica__hora { margin-bottom: 4px !important; font-weight: 700; }
 .dica__linha { display: flex; align-items: center; gap: 6px; }
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.semana-secao { padding-top: 8px; padding-bottom: 8px; }
+.semana-secao h2 { margin: 0 0 12px; font-size: 22px; }
+
+.semana__rolagem { overflow-x: auto; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio-g); }
+.grade { border-collapse: separate; border-spacing: 3px; width: 100%; }
+.grade thead th { padding: 6px 0; font: 700 12px var(--fonte); color: var(--nevoa); }
+.grade th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 108px;
+  padding: 0;
+  background: var(--papel);
+  text-align: left;
+}
+.grade__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.grade__rotulo { font-weight: 700; text-transform: capitalize; }
+.grade__resumo { font-size: 12px; color: var(--nevoa); }
+
+.grade__celula {
+  min-width: 34px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--v-fundo);
+  color: var(--v-texto);
+  text-align: center;
+  font: 800 13px var(--fonte-titulo);
+}
+.grade__celula--janela { outline: 3px solid var(--mar); outline-offset: -1px; }
+.grade__celula--passada { opacity: 0.45; }
+
+.semana__legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--nevoa); }
+.semana__legenda li { display: flex; align-items: center; gap: 6px; }
+.semana__legenda i { width: 12px; height: 12px; border-radius: 3px; background: var(--v-fundo); }
+.semana__contorno { width: 14px; height: 14px; border: 3px solid var(--mar); border-radius: 4px; }

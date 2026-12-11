@@ -13,6 +13,7 @@ import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
 import SeloVeredito from '../componentes/SeloVeredito.jsx';
 import BussolaVento from '../componentes/BussolaVento.jsx';
 import GraficoHoras from '../componentes/GraficoHoras.jsx';
+import GradeSemana from '../componentes/GradeSemana.jsx';
 import '../estilos/home.css';
 import '../estilos/praia.css';
 
@@ -75,6 +76,12 @@ export default function Praia() {
     enabled: Boolean(esporte),
     placeholderData: (anterior) => anterior,
   });
+  const semana = useQuery({
+    queryKey: ['semana', slug, esporte, nivel],
+    queryFn: () => api(`/praias/${slug}/semana?esporte=${esporte}&nivel=${nivel}`),
+    enabled: Boolean(esporte),
+    placeholderData: (anterior) => anterior,
+  })
 
   if (base.isPending) {
     return <div className="limite"><div className="esqueleto" style={{ marginTop: 24, height: 220 }} /></div>;
@@ -115,6 +122,11 @@ export default function Praia() {
   const indiceDia = Math.min(diaEscolhido ?? (luz ? 0 : 1), Math.max(dias.length - 1, 0));
   const lin = dias[indiceDia] ? linhasDoGrafico(dias[indiceDia].horas) : [];
   const agoraRotulo = indiceDia === 0 ? `${horaFortaleza(new Date())}h` : null;
+
+  const escolherDia = (i) => {
+    setDiaEscolhido(i);
+    document.getElementById('t-horas')?.scrollIntoView({ block: 'start' });
+  };
 
   const notaMax = extremo(lin, 'nota');
   const ventoMax = extremo(lin, 'vento');
@@ -212,6 +224,13 @@ export default function Praia() {
           </div>
         </section>
       </div>
+
+      {dias.length > 0 && (
+        <section className="limite semana-secao" aria-labelledby="t-semana">
+          <h2 id="t-semana">Próximos 7 dias</h2>
+          <GradeSemana dias={dias} resumos={semana.data?.dias} aoEscolherDia={escolherDia} />
+        </section>
+      )}
 
       {dias.length > 0 && (
         <section className="limite graficos" aria-labelledby="t-horas">

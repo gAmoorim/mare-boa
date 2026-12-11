@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 function ScrollAoTopo() {
   const { pathname } = useLocation();
@@ -21,6 +21,10 @@ export default function Layout() {
             </svg>
             Maré Boa
           </Link>
+          <nav className="nav" aria-label="Principal">
+            <NavLink to="/" end>Praias</NavLink>
+            <NavLink to="/comparar">Comparar</NavLink>
+          </nav>
         </div>
       </header>
 
