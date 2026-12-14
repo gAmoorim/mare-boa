@@ -155,6 +155,11 @@ export default function Praia() {
               aoMudar={atualizarPrefs}
               disponiveis={esportesDaPraia.map((s) => s.slug)}
             />
+              {esporte && (
+              <Link className="pilula pilula--link" to={`/conta?praia=${slug}&esporte=${esporte}`}>
+                Criar alerta para {praia.nome}
+              </Link>
+            )}
           </div>
 
           {e && (

@@ -1,18 +1,36 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexto/AuthContext.jsx';
 
-function ScrollAoTopo() {
+// A cada troca de página: volta ao topo e leva o foco ao conteúdo, para leitores de tela
+function AoNavegar() {
   const { pathname } = useLocation();
+  const anterior = useRef(pathname);
+
   useEffect(() => {
+    if (anterior.current === pathname) return;
+    anterior.current = pathname;
     window.scrollTo(0, 0);
+    document.getElementById('conteudo')?.focus({ preventScroll: true });
   }, [pathname]);
+
   return null;
 }
 
 export default function Layout() {
+  const { usuario } = useAuth();
+  const primeiroNome = usuario?.nome?.split(' ')[0];
+
+  function pular(ev) {
+    ev.preventDefault();
+    document.getElementById('conteudo')?.focus();
+  }
+
   return (
     <div className="app">
-      <ScrollAoTopo />
+      <AoNavegar />
+      <a className="pular" href="#conteudo" onClick={pular}>Pular para o conteúdo</a>
+
       <header className="topo">
         <div className="topo__interno">
           <Link to="/" className="marca">
@@ -24,11 +42,14 @@ export default function Layout() {
           <nav className="nav" aria-label="Principal">
             <NavLink to="/" end>Praias</NavLink>
             <NavLink to="/comparar">Comparar</NavLink>
+            {usuario
+              ? <NavLink to="/conta">{primeiroNome ?? 'Conta'}</NavLink>
+              : <NavLink to="/entrar">Entrar</NavLink>}
           </nav>
         </div>
       </header>
 
-      <main className="conteudo">
+      <main id="conteudo" className="conteudo" tabIndex={-1}>
         <Outlet />
       </main>
 
@@ -38,6 +59,7 @@ export default function Layout() {
           Dados meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (CC BY 4.0).
           A maré é uma estimativa.
         </p>
+        <p><Link to="/sobre">Como calculamos a nota</Link></p>
       </footer>
     </div>
   );
