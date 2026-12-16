@@ -99,3 +99,9 @@ button { font: inherit; cursor: pointer; }
 .conteudo:focus { outline: none; }
 .topo__interno { flex-wrap: wrap; }
 .rodape a { display: inline-block; padding: 4px 0; }
+
+/* Elementos com tabindex="-1" só recebem foco por código (conteúdo e títulos das páginas): sem anel */
+[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

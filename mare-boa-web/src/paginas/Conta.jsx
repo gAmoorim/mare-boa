@@ -10,7 +10,7 @@ import '../estilos/auth.css';
 import '../estilos/conta.css';
 
 export default function Conta() {
-  const { token, sair } = useAuth();
+  const { token, encerrar } = useAuth();
   const navegar = useNavigate();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -27,19 +27,15 @@ export default function Conta() {
     titulo.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (eu.error?.status === 401) sair();
-  }, [eu.error, sair]);
-
   // Com ?praia=...&esporte=..., rola até a seção de alertas
   useEffect(() => {
     if (prefill && eu.data) document.getElementById('t-alertas')?.scrollIntoView({ block: 'start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(eu.data)]);
 
-  function aoSair() {
+  async function aoSair() {
+    await encerrar();
     qc.clear();
-    sair();
     navegar('/', { replace: true });
   }
 

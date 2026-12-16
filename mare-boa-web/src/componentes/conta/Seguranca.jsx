@@ -8,7 +8,7 @@ import ConfirmarIdentidade from './ConfirmarIdentidade.jsx';
 import { senhaOk, MSG_SENHA } from '../../utils/validacao.js';
 
 function FormSenha({ eu, token }) {
-  const qc = useQueryClient();
+  const { usuario, entrar } = useAuth();
   const [atual, setAtual] = useState('');
   const [codigo, setCodigo] = useState('');
   const [nova, setNova] = useState('');
@@ -26,16 +26,17 @@ function FormSenha({ eu, token }) {
 
     setOcupado(true);
     try {
-      await api('/usuarios/me/senha', {
+      const r = await api('/usuarios/me/senha', {
         metodo: 'PUT',
         token,
         corpo: eu.tem_senha ? { senha_atual: atual, nova_senha: nova } : { codigo, nova_senha: nova },
       });
+      // O token novo troca a chave da consulta, e os dados da conta são buscados de novo sozinhos com ele
+      if (r?.token) entrar(r.token, usuario);
       setOk(eu.tem_senha ? 'Senha alterada.' : 'Senha definida. Agora você também pode entrar com email e senha.');
       setAtual('');
       setNova('');
       setCodigo('');
-      qc.invalidateQueries({ queryKey: ['eu', token] });
     } catch (e) {
       setErro(e.message);
     } finally {
@@ -46,7 +47,11 @@ function FormSenha({ eu, token }) {
   return (
     <form onSubmit={enviar} noValidate>
       <h3>{eu.tem_senha ? 'Alterar senha' : 'Definir uma senha'}</h3>
-      {!eu.tem_senha && <p className="alertas__texto">Sua conta entra só com o Google. Com uma senha, você também poderá entrar com email e senha.</p>}
+      {!eu.tem_senha && (
+        <p className="alertas__texto">
+          Sua conta entra só com o Google. Com uma senha, você também poderá entrar com email e senha.
+        </p>
+      )}
       <ConfirmarIdentidade
         temSenha={eu.tem_senha}
         email={eu.email}

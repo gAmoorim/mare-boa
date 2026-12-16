@@ -5,6 +5,7 @@ import { usePreferencias } from '../hooks/usePreferencias.js';
 import { prepararLista } from '../utils/referencia.js';
 import { horaFortaleza } from '../utils/formato.js';
 import { proximosDias, isoDoHorario, descreverHorario } from '../utils/quando.js';
+import { useTitulo } from '../hooks/useTitulo.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
 import TabelaComparacao from '../componentes/TabelaComparacao.jsx';
@@ -19,6 +20,7 @@ const ehDiurno = () => {
 };
 
 export default function Comparar() {
+  useTitulo('Comparar praias');
   const [{ esporte, nivel }, atualizarPrefs] = usePreferencias();
   const [selecao, setSelecao] = useState(null);
   const [dia, setDia] = useState(() => (ehDiurno() ? 0 : 1));

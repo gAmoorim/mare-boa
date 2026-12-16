@@ -55,15 +55,26 @@ const queryVincularGoogle = async (id, googleId, limparSenha) => {
 const queryAtualizarSenha = async (id, senhaHash) => {
     return await knex('usuarios')
     .where({ id })
-    .update({ senha_hash: senhaHash, email_verificado: true, atualizado_em: knex.fn.now() })
+    .update({
+        senha_hash: senhaHash,
+        email_verificado: true,
+        versao_token: knex.raw('versao_token + 1'),
+        atualizado_em: knex.fn.now(),
+    })
 }
 
 const queryAtualizarNome = async (id, nome) => {
     const [usuario] = await knex('usuarios')
     .where({ id })
     .update({ nome, atualizado_em: knex.fn.now() })
-    .returning([ 'id', 'nome', 'email', 'tipo', 'email_verificado' ])
+    .returning(['id', 'nome', 'email', 'tipo', 'email_verificado', 'versao_token'])
     return usuario
+}
+
+const queryIncrementarVersaoToken = async (id) => {
+    return await knex('usuarios')
+    .where({ id })
+    .update({ versao_token: knex.raw('versao_token + 1'), atualizado_em: knex.fn.now() })
 }
 
 const queryExcluirUsuario = async (id) => {
@@ -82,5 +93,6 @@ module.exports = {
     queryBuscarUsuarioPorGoogleId,
     queryAtualizarSenha,
     queryAtualizarNome,
-    queryExcluirUsuario
+    queryExcluirUsuario,
+    queryIncrementarVersaoToken
 };

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '../api/cliente.js';
+import { api, EVENTO_SESSAO_INVALIDA } from '../api/cliente.js';
 
 const CHAVE = 'mare-boa:sessao';
 const Contexto = createContext(null);
@@ -37,6 +37,18 @@ export function AuthProvider({ children }) {
     setSessao(null);
   }, []);
 
+  // Sair de verdade: avisa a API para invalidar o token (se estiver sem rede, encerra só neste aparelho)
+  const encerrar = useCallback(async () => {
+    if (sessao?.token) {
+      try {
+        await api('/auth/sair', { metodo: 'POST', token: sessao.token });
+      } catch {
+        // sem rede ou token já inválido: a sessão local termina do mesmo jeito
+      }
+    }
+    sair();
+  }, [sessao, sair]);
+
   // Atualiza os dados do usuário (por exemplo, o nome) sem trocar o token
   const atualizarUsuario = useCallback((dados) => {
     setSessao((atual) => {
@@ -46,6 +58,12 @@ export function AuthProvider({ children }) {
       return nova;
     });
   }, []);
+
+  // Qualquer chamada que a API recusar por sessão encerrada ou vencida derruba a sessão aqui
+  useEffect(() => {
+    window.addEventListener(EVENTO_SESSAO_INVALIDA, sair);
+    return () => window.removeEventListener(EVENTO_SESSAO_INVALIDA, sair);
+  }, [sair]);
 
   // Ao abrir o site, confere se o token guardado ainda vale
   useEffect(() => {
@@ -62,8 +80,16 @@ export function AuthProvider({ children }) {
   }, [entrar, sair]);
 
   const valor = useMemo(
-    () => ({ token: sessao?.token ?? null, usuario: sessao?.usuario ?? null, verificando, entrar, sair, atualizarUsuario }),
-    [sessao, verificando, entrar, sair, atualizarUsuario],
+    () => ({
+      token: sessao?.token ?? null,
+      usuario: sessao?.usuario ?? null,
+      verificando,
+      entrar,
+      sair,
+      encerrar,
+      atualizarUsuario,
+    }),
+    [sessao, verificando, entrar, sair, encerrar, atualizarUsuario],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

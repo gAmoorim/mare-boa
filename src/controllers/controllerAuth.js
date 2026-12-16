@@ -3,7 +3,7 @@ const {
     queryBuscarUsuarioPorEmail,
     queryBuscarUsuarioPorGoogleId, queryCriarUsuarioGoogle,
     queryCriarUsuario, queryVincularGoogle,
-    queryMarcarEmailVerificado,
+    queryMarcarEmailVerificado, queryIncrementarVersaoToken,
     queryAtualizarSenha
 } = require('../database/querys/queryUsuarios')
 const { criarEEnviarCodigo, podeReenviar, validarCodigo } = require('../services/codigoService');
@@ -252,6 +252,15 @@ async function controllerRedefinirSenha(req, res) {
   }
 }
 
+async function controllerSair(req, res) {
+  try {
+    await queryIncrementarVersaoToken(req.usuario.id);
+    return res.status(204).send();
+  } catch (erro) {
+    return responderErro(res, erro);
+  }
+}
+
 module.exports = {
   controllerRegistrarUsuario,
   controllerVerificarEmail,
@@ -260,5 +269,6 @@ module.exports = {
   controllerLoginGoogle,
   controllerConfirmarCodigoGoogle,
   controllerEsqueciSenha,
-  controllerRedefinirSenha
+  controllerRedefinirSenha,
+  controllerSair
 }

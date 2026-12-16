@@ -14,6 +14,7 @@ CREATE TABLE usuarios (
     email VARCHAR(150) NOT NULL UNIQUE,
     senha_hash VARCHAR(255),
     google_id VARCHAR(100) UNIQUE,
+    versao_token INTEGER NOT NULL DEFAULT 0;
     email_verificado BOOLEAN NOT NULL DEFAULT FALSE,
     tipo VARCHAR(10) NOT NULL DEFAULT 'usuario' CHECK (tipo IN ('usuario', 'admin')),
     criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),

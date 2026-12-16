@@ -4,7 +4,7 @@ const { controllerListarEsportes } = require('../controllers/controllerEsportes'
 const { controllerStatusSistema } = require('../controllers/controllerStatus');
 const { controllerAtualizarPrevisoes, controllerRecalcularNotas, controllerProcessarAlertas } = require('../controllers/controllerJobs');
 const { controllerListarPraias, controllerPrevisaoPraia, controllerMelhorJanela, controllerPrevisaoSemana, controllerObterPraia, controllerCompararPraias } = require('../controllers/controllerPraias');
-const { controllerRegistrarUsuario, controllerVerificarEmail, controllerReenviarCodigo, controllerLogin, controllerLoginGoogle, controllerConfirmarCodigoGoogle, controllerRedefinirSenha, controllerEsqueciSenha } = require('../controllers/controllerAuth');
+const { controllerRegistrarUsuario, controllerVerificarEmail, controllerReenviarCodigo, controllerLogin, controllerLoginGoogle, controllerConfirmarCodigoGoogle, controllerRedefinirSenha, controllerEsqueciSenha, controllerSair } = require('../controllers/controllerAuth');
 const { controllerObterMeusDados, controllerAtualizarMeusDados, controllerDefinirSenha, controllerExcluirConta } = require('../controllers/controllerUsuarios');
 const { controllerCriarAlerta, controllerListarAlertas, controllerAtualizarAlerta,controllerAlternarAlerta, controllerExcluirAlerta, controllerDescadastrarAlerta } = require('../controllers/controllerAlertas');
 const { controllerAdminListarPraias, controllerCriarPraia, controllerAtualizarPraia,controllerDesativarPraia, controllerVincularEsporte, controllerDesvincularEsporte } = require('../controllers/controllerAdminPraias');
@@ -30,6 +30,7 @@ routers.post('/login', controllerLogin);
 routers.post('/usuarios/registro', controllerRegistrarUsuario);
 routers.post('/auth/verificar-email', controllerVerificarEmail);
 routers.post('/auth/reenviar-codigo', controllerReenviarCodigo);
+routers.post('/auth/sair', middlewareAutenticar, controllerSair);
 routers.get('/usuarios/me', middlewareAutenticar, controllerObterMeusDados);
 routers.post('/auth/google', controllerLoginGoogle);
 routers.post('/auth/google/confirmar', controllerConfirmarCodigoGoogle);

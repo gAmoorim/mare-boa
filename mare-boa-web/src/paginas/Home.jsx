@@ -5,6 +5,8 @@ import { ESPORTES } from '../utils/veredito.js';
 import { prepararLista, linhasDeJanela } from '../utils/referencia.js';
 import { usePreferencias } from '../hooks/usePreferencias.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import { useTitulo } from '../hooks/useTitulo.js';
+import { horaFortaleza } from '../utils/formato.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
 import CartaoPraia from '../componentes/CartaoPraia.jsx';
@@ -19,6 +21,8 @@ function titulo(esporteNome, quando, otimas, boas) {
 }
 
 export default function Home() {
+  useTitulo(null);
+
   const [{ esporte, nivel }, atualizarPrefs] = usePreferencias();
   const esporteNome = ESPORTES.find((e) => e.slug === esporte)?.nome ?? esporte;
 
@@ -37,8 +41,10 @@ export default function Home() {
   const luz = data?.luz ?? true;
   const quando = luz ? 'hoje' : 'amanhã';
   const lista = data ? prepararLista(data.praias, luz) : [];
-  const otimas = lista.filter((i) => i.ref.veredito === 'otimo').length;
-  const boas = lista.filter((i) => i.ref.veredito === 'bom').length;
+  const tarde = luz && horaFortaleza(new Date()) >= 17;
+  const vereditoDoTitulo = (i) => (tarde ? i.praia.amanha.veredito : i.ref.veredito);
+  const otimas = lista.filter((i) => vereditoDoTitulo(i) === 'otimo').length;
+  const boas = lista.filter((i) => vereditoDoTitulo(i) === 'bom').length;
   const melhor = lista.find((i) => i.ref.nota !== null && !i.ref.bloqueada);
 
   const mostrarLista = desktop || aba === 'lista';
@@ -49,7 +55,7 @@ export default function Home() {
       <section className="hero">
         <div className="limite hero__interno">
           <div className="hero__texto">
-            <h1>{data ? titulo(esporteNome, quando, otimas, boas) : 'Vale a pena ir hoje?'}</h1>
+            <h1>{data ? titulo(esporteNome, tarde ? 'amanhã' : quando, otimas, boas) : 'Vale a pena ir hoje?'}</h1>
             {data && <FaixaAtualizacao atualizadoEm={data.atualizado_em} desatualizado={data.desatualizado} />}
             <SeletorEsporte esporte={esporte} nivel={nivel} aoMudar={atualizarPrefs} />
           </div>

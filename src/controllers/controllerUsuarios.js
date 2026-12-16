@@ -48,7 +48,9 @@ async function controllerDefinirSenha(req, res) {
         await confirmarIdentidade(usuario, { senha: senha_atual, codigo });
         await queryAtualizarSenha(usuario.id, await bcrypt.hash(nova_senha, 10));
 
-        return res.status(200).json({ mensagem: 'Senha atualizada com sucesso' });
+        // A troca encerra as outras sessões; esta continua, com um token novo
+        const atualizado = await queryBuscarUsuarioPorId(usuario.id);
+        return res.status(200).json({ mensagem: 'Senha atualizada com sucesso', token: gerarToken(atualizado) });
     } catch (erro) {
         return responderErro(res, erro)
     }

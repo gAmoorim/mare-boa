@@ -1,5 +1,7 @@
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
+export const EVENTO_SESSAO_INVALIDA = 'mare-boa:sessao-invalida';
+
 export class ErroApi extends Error {
   constructor(status, mensagem, dados = null) {
     super(mensagem);
@@ -27,6 +29,10 @@ export async function api(caminho, { metodo = 'GET', corpo, token } = {}) {
 
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok) {
+    // Só os 401 de token vencido ou encerrado derrubam a sessão; um 401 de «senha incorreta» não
+    if (token && resposta.status === 401 && dados?.sessao_invalida) {
+      window.dispatchEvent(new Event(EVENTO_SESSAO_INVALIDA));
+    }
     throw new ErroApi(resposta.status, dados?.erro ?? 'Algo deu errado. Tente de novo', dados);
   }
   return dados;

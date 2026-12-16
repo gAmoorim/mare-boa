@@ -6,6 +6,7 @@ import { usePreferencias } from '../hooks/usePreferencias.js';
 import { linhasDeJanela } from '../utils/referencia.js';
 import { faixaJanela, horaFortaleza } from '../utils/formato.js';
 import { ROTULOS_SEGURANCA } from '../utils/seguranca.js';
+import { useTitulo } from '../hooks/useTitulo.js';
 import { agruparPorDia, linhasDoGrafico, extremo, num } from '../utils/serieHoras.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import SeletorDia from '../componentes/SeletorDia.jsx';
@@ -61,6 +62,7 @@ export default function Praia() {
   const [diaEscolhido, setDiaEscolhido] = useState(null);
 
   const base = useQuery({ queryKey: ['praia', slug], queryFn: () => api(`/praias/${slug}`) });
+  useTitulo(base.data?.praia?.nome);
   const esportesDaPraia = base.data?.esportes ?? [];
   const esporte = esportesDaPraia.some((e) => e.slug === preferido) ? preferido : esportesDaPraia[0]?.slug;
 
