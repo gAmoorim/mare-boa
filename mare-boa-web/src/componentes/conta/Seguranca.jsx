@@ -9,6 +9,7 @@ import { senhaOk, MSG_SENHA } from '../../utils/validacao.js';
 
 function FormSenha({ eu, token }) {
   const { usuario, entrar } = useAuth();
+  const qc = useQueryClient();
   const [atual, setAtual] = useState('');
   const [codigo, setCodigo] = useState('');
   const [nova, setNova] = useState('');
@@ -33,6 +34,7 @@ function FormSenha({ eu, token }) {
       });
       // O token novo troca a chave da consulta, e os dados da conta são buscados de novo sozinhos com ele
       if (r?.token) entrar(r.token, usuario);
+      qc.setQueryData(['eu', usuario.id], (antigo) => (antigo ? { ...antigo, tem_senha: true } : antigo));
       setOk(eu.tem_senha ? 'Senha alterada.' : 'Senha definida. Agora você também pode entrar com email e senha.');
       setAtual('');
       setNova('');

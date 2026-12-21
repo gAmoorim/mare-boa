@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/cliente.js';
 import { ESPORTES, NIVEIS } from '../../utils/veredito.js';
+import { useAuth } from '../../contexto/AuthContext.jsx';
 import FormAlerta from './FormAlerta.jsx';
 
 const LIMITE = 10;
 
 export default function Alertas({ token, prefill, aoLimparPrefill }) {
   const qc = useQueryClient();
-  const consulta = useQuery({ queryKey: ['alertas', token], queryFn: () => api('/alertas', { token }) });
+  const { usuario } = useAuth();
+  const chave = ['alertas', usuario?.id];
+  const consulta = useQuery({ queryKey: chave, queryFn: () => api('/alertas', { token }) });
 
   const prefillValido = prefill && ESPORTES.some((e) => e.slug === prefill.esporte);
   const [criando, setCriando] = useState(Boolean(prefillValido));
@@ -16,7 +19,7 @@ export default function Alertas({ token, prefill, aoLimparPrefill }) {
   const [excluindoId, setExcluindoId] = useState(null);
   const [erroAcao, setErroAcao] = useState('');
 
-  const atualizar = () => qc.invalidateQueries({ queryKey: ['alertas', token] });
+  const atualizar = () => qc.invalidateQueries({ queryKey: chave });
   const alertas = consulta.data ?? [];
   const nomeNivel = (slug) => NIVEIS.find((n) => n.slug === slug)?.nome.toLowerCase() ?? slug;
 

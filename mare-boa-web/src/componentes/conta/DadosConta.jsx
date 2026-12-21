@@ -5,7 +5,7 @@ import { useAuth } from '../../contexto/AuthContext.jsx';
 import Campo from '../Campo.jsx';
 
 export default function DadosConta({ eu, token }) {
-  const { atualizarUsuario } = useAuth();
+  const { usuario, atualizarUsuario } = useAuth();
   const qc = useQueryClient();
   const [nome, setNome] = useState(eu.nome);
   const [erro, setErro] = useState('');
@@ -22,7 +22,7 @@ export default function DadosConta({ eu, token }) {
     try {
       const r = await api('/usuarios/me', { metodo: 'PUT', token, corpo: { nome: nome.trim() } });
       atualizarUsuario({ nome: r.usuario.nome });
-      qc.invalidateQueries({ queryKey: ['eu', token] });
+      qc.invalidateQueries({ queryKey: ['eu', usuario.id] });
       setOk('Nome atualizado.');
     } catch (e) {
       setErro(e.message);

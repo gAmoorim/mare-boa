@@ -10,7 +10,7 @@ import '../estilos/auth.css';
 import '../estilos/conta.css';
 
 export default function Conta() {
-  const { token, encerrar } = useAuth();
+  const { token, usuario, encerrar } = useAuth();
   const navegar = useNavigate();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -20,7 +20,10 @@ export default function Conta() {
   const esporte = params.get('esporte');
   const prefill = praia && esporte ? { praia, esporte } : null;
 
-  const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api('/usuarios/me', { token }) });
+    const eu = useQuery({
+    queryKey: ['eu', usuario?.id],
+    queryFn: () => api('/usuarios/me', { token }),
+  });
 
   useEffect(() => {
     document.title = 'Minha conta · Maré Boa';
