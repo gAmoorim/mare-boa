@@ -8,7 +8,7 @@ import '../estilos/auth.css';
 
 export default function Codigo({ modo }) {
   const ehGoogle = modo === 'google';
-  const { token, entrar } = useAuth();
+  const { usuario, entrar } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
   const email = local.state?.email;
@@ -51,7 +51,7 @@ export default function Codigo({ modo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (token) return <Navigate to={destino} replace />;
+  if (usuario) return <Navigate to={destino} replace />;
   if (!email) return <Navigate to="/entrar" replace />;
 
   async function enviar(ev) {
@@ -65,7 +65,7 @@ export default function Codigo({ modo }) {
         metodo: 'POST',
         corpo: { email, codigo },
       });
-      entrar(r.token, r.usuario);
+      entrar(r.usuario);
       navegar(destino, { replace: true });
     } catch (e) {
       setErro(e.message);

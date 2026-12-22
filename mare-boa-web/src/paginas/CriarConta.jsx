@@ -9,7 +9,7 @@ import { emailOk, senhaOk, MSG_SENHA } from '../utils/validacao.js';
 import '../estilos/auth.css';
 
 export default function CriarConta() {
-  const { token } = useAuth();
+  const { usuario } = useAuth();
   const navegar = useNavigate();
 
   const [nome, setNome] = useState('');
@@ -18,7 +18,7 @@ export default function CriarConta() {
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
-  if (token) return <Navigate to="/conta" replace />;
+  if (usuario) return <Navigate to="/conta" replace />;
 
   async function enviar(ev) {
     ev.preventDefault();

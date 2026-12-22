@@ -1,95 +1,85 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, EVENTO_SESSAO_INVALIDA } from '../api/cliente.js';
 
-const CHAVE = 'mare-boa:sessao';
+const CHAVE_AVISO = 'mare-boa:logado';
+const CHAVE_ANTIGA = 'mare-boa:sessao';
 const Contexto = createContext(null);
 
-function lerSessao() {
+// Guarda só um aviso de "tem sessão" (sem token), para não chamar a API à toa quando o visitante nunca entrou
+function lerAviso() {
   try {
-    const salva = JSON.parse(localStorage.getItem(CHAVE));
-    return salva?.token ? salva : null;
+    return localStorage.getItem(CHAVE_AVISO) === '1';
   } catch {
-    return null;
+    return false;
   }
 }
 
-function gravarSessao(sessao) {
+function gravarAviso(logado) {
   try {
-    if (sessao) localStorage.setItem(CHAVE, JSON.stringify(sessao));
-    else localStorage.removeItem(CHAVE);
+    if (logado) localStorage.setItem(CHAVE_AVISO, '1');
+    else localStorage.removeItem(CHAVE_AVISO);
   } catch {
-    // sem armazenamento: a sessão vale só nesta visita
+    // sem armazenamento: a conferência acontece só quando o usuário entra
   }
 }
 
 export function AuthProvider({ children }) {
-  const [sessao, setSessao] = useState(lerSessao);
-  const [verificando, setVerificando] = useState(() => Boolean(lerSessao()));
+  const [usuario, setUsuario] = useState(null);
+  const [verificando, setVerificando] = useState(lerAviso);
 
-  const entrar = useCallback((token, usuario) => {
-    const nova = { token, usuario };
-    gravarSessao(nova);
-    setSessao(nova);
+  const entrar = useCallback((dados) => {
+    gravarAviso(true);
+    setUsuario(dados);
   }, []);
 
+  // Encerra só neste navegador (o cookie vence sozinho ou é apagado pela API)
   const sair = useCallback(() => {
-    gravarSessao(null);
-    setSessao(null);
+    gravarAviso(false);
+    setUsuario(null);
   }, []);
 
-  // Sair de verdade: avisa a API para invalidar o token (se estiver sem rede, encerra só neste aparelho)
+  // Sair de verdade: a API invalida a sessão e apaga o cookie
   const encerrar = useCallback(async () => {
-    if (sessao?.token) {
-      try {
-        await api('/auth/sair', { metodo: 'POST', token: sessao.token });
-      } catch {
-        // sem rede ou token já inválido: a sessão local termina do mesmo jeito
-      }
+    try {
+      await api('/auth/sair', { metodo: 'POST' });
+    } catch {
+      // sem rede ou sessão já inválida: encerra do mesmo jeito aqui
     }
     sair();
-  }, [sessao, sair]);
+  }, [sair]);
 
-  // Atualiza os dados do usuário (por exemplo, o nome) sem trocar o token
+  // Atualiza os dados do usuário (por exemplo, o nome)
   const atualizarUsuario = useCallback((dados) => {
-    setSessao((atual) => {
-      if (!atual) return atual;
-      const nova = { token: atual.token, usuario: { ...atual.usuario, ...dados } };
-      gravarSessao(nova);
-      return nova;
-    });
+    setUsuario((atual) => (atual ? { ...atual, ...dados } : atual));
   }, []);
 
-  // Qualquer chamada que a API recusar por sessão encerrada ou vencida derruba a sessão aqui
+  // Qualquer chamada recusada por sessão encerrada ou vencida derruba a sessão aqui
   useEffect(() => {
     window.addEventListener(EVENTO_SESSAO_INVALIDA, sair);
     return () => window.removeEventListener(EVENTO_SESSAO_INVALIDA, sair);
   }, [sair]);
 
-  // Ao abrir o site, confere se o token guardado ainda vale
+  // Ao abrir o site, o cookie (se existir) diz quem está logado
   useEffect(() => {
-    const salva = lerSessao();
-    if (!salva) return undefined;
-    let cancelado = false;
+    try {
+      localStorage.removeItem(CHAVE_ANTIGA); // token da versão anterior
+    } catch {
+      // ignora
+    }
+    if (!lerAviso()) return undefined;
 
-    api('/usuarios/me', { token: salva.token })
-      .then((eu) => { if (!cancelado) entrar(salva.token, eu); })
-      .catch((erro) => { if (!cancelado && erro.status === 401) sair(); })
+    let cancelado = false;
+    api('/usuarios/me')
+      .then((eu) => { if (!cancelado) setUsuario(eu); })
+      .catch((erro) => { if (erro.status === 401) gravarAviso(false); })
       .finally(() => { if (!cancelado) setVerificando(false); });
 
     return () => { cancelado = true; };
-  }, [entrar, sair]);
+  }, []);
 
   const valor = useMemo(
-    () => ({
-      token: sessao?.token ?? null,
-      usuario: sessao?.usuario ?? null,
-      verificando,
-      entrar,
-      sair,
-      encerrar,
-      atualizarUsuario,
-    }),
-    [sessao, verificando, entrar, sair, encerrar, atualizarUsuario],
+    () => ({ usuario, verificando, entrar, sair, encerrar, atualizarUsuario }),
+    [usuario, verificando, entrar, sair, encerrar, atualizarUsuario],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

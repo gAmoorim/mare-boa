@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const { queryBuscarUsuarioPorId, queryAtualizarNome, queryAtualizarSenha, queryExcluirUsuario} = require('../database/querys/queryUsuarios');
 const { validarCodigo } = require('../services/codigoService');
+const { definirCookieSessao, limparCookieSessao } = require('../utils/cookieUtil');
 const { ErroHttp, responderErro } = require('../utils/erroHttpUtil');
 const { gerarToken, dadosPublicos } = require('../utils/tokenUtil');
 const { senhaValida } = require('../utils/validacaoUtil');
@@ -31,7 +32,8 @@ async function controllerAtualizarMeusDados(req ,res) {
         if (!usuario) throw new ErroHttp(404, 'Usuário não encontrado')
 
         // Token novo, para o nome dentro dele não ficar desatualizado
-        return res.status(200).json({ token: gerarToken(usuario), usuario: dadosPublicos(usuario) });    
+        definirCookieSessao(res, gerarToken(usuario));
+        return res.status(200).json({ usuario: dadosPublicos(usuario) });    
     } catch (erro) {
         return responderErro(res, erro);
     }
@@ -48,9 +50,10 @@ async function controllerDefinirSenha(req, res) {
         await confirmarIdentidade(usuario, { senha: senha_atual, codigo });
         await queryAtualizarSenha(usuario.id, await bcrypt.hash(nova_senha, 10));
 
-        // A troca encerra as outras sessões; esta continua, com um token novo
         const atualizado = await queryBuscarUsuarioPorId(usuario.id);
-        return res.status(200).json({ mensagem: 'Senha atualizada com sucesso', token: gerarToken(atualizado) });
+        definirCookieSessao(res, gerarToken(atualizado));
+
+        return res.status(200).json({ mensagem: 'Senha atualizada com sucesso' });
     } catch (erro) {
         return responderErro(res, erro)
     }
@@ -66,6 +69,7 @@ async function controllerExcluirConta(req, res) {
     await confirmarIdentidade(usuario, { senha, codigo });
     await queryExcluirUsuario(usuario.id); // alertas e códigos saem em cascata
 
+    limparCookieSessao(res);
     return res.status(204).send();
   } catch (erro) {
     return responderErro(res, erro);

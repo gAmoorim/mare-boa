@@ -11,6 +11,7 @@ const { ErroHttp, responderErro } = require('../utils/erroHttpUtil');
 const { gerarToken, dadosPublicos } = require('../utils/tokenUtil');
 const { normalizarEmail, emailValido, senhaValida } = require('../utils/validacaoUtil');
 const { verificarIdTokenGoogle } = require('../services/googleService')
+const { definirCookieSessao, limparCookieSessao } = require('../utils/cookieUtil');
 
 // Hash de mentira, gerado uma vez: faz o login gastar o mesmo tempo
 // quando o email não existe, para não revelar quais emails estão cadastrados
@@ -70,8 +71,9 @@ async function controllerVerificarEmail(req, res) {
         await validarCodigo(usuario.id, 'verificar_email', codigo)
         await queryMarcarEmailVerificado(usuario.id)
 
-        const verificado = { ...usuario, email_verificado: true }
-        return res.status(200).json({ token: gerarToken(verificado), usuario: dadosPublicos(verificado) })
+        const verificado = { ...usuario, email_verificado: true };
+        definirCookieSessao(res, gerarToken(verificado))
+        return res.status(200).json({ usuario: dadosPublicos(verificado) });
     } catch (erro) {
         return responderErro(res, erro)
     }
@@ -134,7 +136,8 @@ async function controllerLogin(req, res) {
       throw new ErroHttp(403, 'Email não verificado', { email_nao_verificado: true });
     }
 
-    return res.status(200).json({ token: gerarToken(usuario), usuario: dadosPublicos(usuario) });
+    definirCookieSessao(res, gerarToken(usuario));
+    return res.status(200).json({ usuario: dadosPublicos(usuario) });
   } catch (erro) {
     return responderErro(res, erro);
   }
@@ -199,7 +202,8 @@ async function controllerConfirmarCodigoGoogle(req, res) {
 
     await validarCodigo(usuario.id, 'login_google', codigo)
 
-    return res.status(200).json({ token: gerarToken(usuario), usuario: dadosPublicos(usuario) });
+    definirCookieSessao(res, gerarToken(usuario));
+    return res.status(200).json({ usuario: dadosPublicos(usuario) });
   } catch (erro) {
     return responderErro(res, erro)
   }
@@ -254,8 +258,9 @@ async function controllerRedefinirSenha(req, res) {
 
 async function controllerSair(req, res) {
   try {
-    await queryIncrementarVersaoToken(req.usuario.id);
-    return res.status(204).send();
+      await queryIncrementarVersaoToken(req.usuario.id);
+      limparCookieSessao(res);
+      return res.status(204).send();
   } catch (erro) {
     return responderErro(res, erro);
   }

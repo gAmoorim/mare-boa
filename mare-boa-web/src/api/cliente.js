@@ -1,4 +1,6 @@
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+// A API fica no mesmo endereço do site, em /api (proxy do Vite no desenvolvimento, rewrite da Vercel em produção).
+// O cookie de sessão vai junto automaticamente; o JavaScript nunca o enxerga.
+const BASE = import.meta.env.VITE_API_URL || '/api';
 
 export const EVENTO_SESSAO_INVALIDA = 'mare-boa:sessao-invalida';
 
@@ -10,15 +12,13 @@ export class ErroApi extends Error {
   }
 }
 
-export async function api(caminho, { metodo = 'GET', corpo, token } = {}) {
+export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   let resposta;
   try {
     resposta = await fetch(`${BASE}${caminho}`, {
       method: metodo,
-      headers: {
-        ...(corpo ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      credentials: 'same-origin',
+      headers: corpo ? { 'Content-Type': 'application/json' } : {},
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
   } catch {
@@ -29,8 +29,8 @@ export async function api(caminho, { metodo = 'GET', corpo, token } = {}) {
 
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok) {
-    // Só os 401 de token vencido ou encerrado derrubam a sessão; um 401 de «senha incorreta» não
-    if (token && resposta.status === 401 && dados?.sessao_invalida) {
+    // Só os 401 de sessão vencida ou encerrada derrubam a sessão; um 401 de «senha incorreta» não
+    if (resposta.status === 401 && dados?.sessao_invalida) {
       window.dispatchEvent(new Event(EVENTO_SESSAO_INVALIDA));
     }
     throw new ErroApi(resposta.status, dados?.erro ?? 'Algo deu errado. Tente de novo', dados);

@@ -9,7 +9,7 @@ import { emailOk } from '../utils/validacao.js';
 import '../estilos/auth.css';
 
 export default function Entrar() {
-  const { token, entrar } = useAuth();
+  const { usuario, entrar } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
   const destino = local.state?.de ?? '/conta';
@@ -19,7 +19,7 @@ export default function Entrar() {
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
-  if (token) return <Navigate to={destino} replace />;
+  if (usuario) return <Navigate to={destino} replace />;
 
   async function enviar(ev) {
     ev.preventDefault();
@@ -30,7 +30,7 @@ export default function Entrar() {
     setOcupado(true);
     try {
       const r = await api('/login', { metodo: 'POST', corpo: { email: email.trim(), senha } });
-      entrar(r.token, r.usuario);
+      entrar(r.usuario);
       navegar(destino, { replace: true });
     } catch (e) {
       if (e.dados?.email_nao_verificado) {

@@ -1,4 +1,6 @@
 const express = require('express')
+const cookieParser = require('cookie-parser')
+const { middlewareOrigem } = require('./middlewares/middlewareOrigem')
 const cors = require('cors')
 const helmet = require('helmet')
 const routers = require('./routers/routers')
@@ -8,7 +10,9 @@ const app = express()
 
 app.use(helmet());
 app.use(cors({ origin: origens }));
-app.use(express.json())
-app.use(routers)
+app.use(cookieParser());
+app.use(express.json());
+app.use(middlewareOrigem);
+app.use(routers);
 
 module.exports = app
