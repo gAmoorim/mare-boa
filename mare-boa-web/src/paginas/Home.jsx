@@ -1,36 +1,28 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/cliente.js';
-import { ESPORTES } from '../utils/veredito.js';
-import { prepararLista, linhasDeJanela } from '../utils/referencia.js';
+import { prepararLista } from '../utils/referencia.js';
+import { distanciaKm } from '../utils/geo.js';
 import { usePreferencias } from '../hooks/usePreferencias.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import { useLocalizacao } from '../hooks/useLocalizacao.js';
 import { useTitulo } from '../hooks/useTitulo.js';
-import { horaFortaleza } from '../utils/formato.js';
-import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
-import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
-import CartaoPraia from '../componentes/CartaoPraia.jsx';
-import '../estilos/home.css';
+import HeroInicio from '../componentes/inicio/HeroInicio.jsx';
+import LinhaPraia from '../componentes/inicio/LinhaPraia.jsx';
+import Icone from '../componentes/Icones.jsx';
+import '../estilos/inicio.css';
 
 const MapaPraias = lazy(() => import('../componentes/MapaPraias.jsx'));
 
-function titulo(esporteNome, quando, otimas, boas) {
-  if (otimas > 0) return `${otimas} ${otimas === 1 ? 'praia ótima' : 'praias ótimas'} para ${esporteNome} ${quando}`;
-  if (boas > 0) return `${boas} ${boas === 1 ? 'praia boa' : 'praias boas'} para ${esporteNome} ${quando}`;
-  return `Condições fracas para ${esporteNome} ${quando}`;
-}
-
 export default function Home() {
   useTitulo(null);
-
   const [{ esporte, nivel }, atualizarPrefs] = usePreferencias();
-  const esporteNome = ESPORTES.find((e) => e.slug === esporte)?.nome ?? esporte;
-
   const desktop = useMediaQuery('(min-width: 960px)');
   const [aba, setAba] = useState('lista');
   const [destaque, setDestaque] = useState(null);
-  const destacarDaLista = (slug) => setDestaque(slug ? { slug, origem: 'lista' } : null);
-  const destacarDoMapa = (slug) => setDestaque(slug ? { slug, origem: 'mapa' } : null);
+  const [diaEscolhido, setDiaEscolhido] = useState('hoje');
+  const [ordemEscolhida, setOrdem] = useState('nota');
+  const local = useLocalizacao();
 
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['praias', esporte, nivel],
@@ -38,68 +30,87 @@ export default function Home() {
     placeholderData: (anterior) => anterior,
   });
 
+  // À noite só existe «amanhã»
   const luz = data?.luz ?? true;
-  const quando = luz ? 'hoje' : 'amanhã';
-  const lista = data ? prepararLista(data.praias, luz) : [];
-  const tarde = luz && horaFortaleza(new Date()) >= 17;
-  const vereditoDoTitulo = (i) => (tarde ? i.praia.amanha.veredito : i.ref.veredito);
-  const otimas = lista.filter((i) => vereditoDoTitulo(i) === 'otimo').length;
-  const boas = lista.filter((i) => vereditoDoTitulo(i) === 'bom').length;
-  const melhor = lista.find((i) => i.ref.nota !== null && !i.ref.bloqueada);
+  const mostrarHoje = luz && diaEscolhido === 'hoje';
+
+  const porNota = useMemo(() => (data ? prepararLista(data.praias, mostrarHoje) : []), [data, mostrarHoje]);
+  const melhor = porNota.find((i) => i.ref.nota !== null && !i.ref.bloqueada);
+
+  const comDistancia = useMemo(
+    () => porNota.map((i) => ({
+      ...i,
+      km: local.ponto ? distanciaKm(local.ponto, { lat: i.praia.latitude, lon: i.praia.longitude }) : null,
+    })),
+    [porNota, local.ponto],
+  );
+  const ordem = local.ponto ? ordemEscolhida : 'nota';
+  const lista = ordem === 'distancia' ? [...comDistancia].sort((a, b) => a.km - b.km) : comDistancia;
 
   const mostrarLista = desktop || aba === 'lista';
   const mostrarMapa = desktop || aba === 'mapa';
 
   return (
     <>
-      <section className="hero">
-        <div className="limite hero__interno">
-          <div className="hero__texto">
-            <h1>{data ? titulo(esporteNome, tarde ? 'amanhã' : quando, otimas, boas) : 'Vale a pena ir hoje?'}</h1>
-            {data && <FaixaAtualizacao atualizadoEm={data.atualizado_em} desatualizado={data.desatualizado} />}
-            <SeletorEsporte esporte={esporte} nivel={nivel} aoMudar={atualizarPrefs} />
-          </div>
-
-          {melhor && (
-            <div className="melhor">
-              <span className="melhor__nota" data-v={melhor.ref.veredito}>{melhor.ref.nota}</span>
-              <div>
-                <p className="melhor__rotulo">{luz ? 'Maior nota agora' : 'Melhor amanhã'}</p>
-                <p className="melhor__nome">{melhor.praia.nome}</p>
-                {linhasDeJanela(melhor.praia, luz).map((linha) => (
-                  <p key={linha} className="melhor__linha">{linha}</p>
-                ))}
-                {luz && melhor.praia.vento_nos !== null && (
-                  <p className="melhor__linha">Vento {Math.round(melhor.praia.vento_nos)} nós</p>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        <svg className="hero__onda" viewBox="0 0 1280 28" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 14C160 0 320 0 480 14S800 28 960 14 1200 0 1280 14V28H0Z" />
-        </svg>
-      </section>
+      <HeroInicio
+        dados={data}
+        esporte={esporte}
+        nivel={nivel}
+        aoMudarPrefs={atualizarPrefs}
+        melhor={melhor}
+        mostrarHoje={mostrarHoje}
+        luz={luz}
+        aoMudarDia={setDiaEscolhido}
+      />
 
       {!desktop && (
         <div className="limite">
-          <div className="abas" role="group" aria-label="Visualização">
-            <button type="button" className="aba" aria-pressed={aba === 'lista'} onClick={() => setAba('lista')}>Lista</button>
-            <button type="button" className="aba" aria-pressed={aba === 'mapa'} onClick={() => setAba('mapa')}>Mapa</button>
+          <div className="abas-in" role="group" aria-label="Visualização">
+            <button type="button" aria-pressed={aba === 'lista'} onClick={() => setAba('lista')}>Lista</button>
+            <button type="button" aria-pressed={aba === 'mapa'} onClick={() => setAba('mapa')}>Mapa</button>
           </div>
         </div>
       )}
 
-      <div className="limite home__grade">
+      <div className="limite in-grade">
         {mostrarLista && (
-          <section aria-labelledby="titulo-lista" className={isPlaceholderData ? 'home--carregando' : undefined}>
-            <h2 id="titulo-lista" className="home__subtitulo">
-              {data ? `${lista.length} ${lista.length === 1 ? 'praia' : 'praias'}, da melhor para a pior` : 'Praias'}
-            </h2>
+          <section className={`painel${isPlaceholderData ? ' painel--carregando' : ''}`} aria-labelledby="titulo-lista">
+            <div className="painel__topo">
+              <h2 id="titulo-lista">Spots em destaque</h2>
+              {local.ponto && (
+                <div className="ordem" role="group" aria-label="Ordenar por">
+                  <button type="button" aria-pressed={ordem === 'nota'} onClick={() => setOrdem('nota')}>Melhor nota</button>
+                  <button type="button" aria-pressed={ordem === 'distancia'} onClick={() => setOrdem('distancia')}>Mais perto</button>
+                </div>
+              )}
+            </div>
+
+            <div className="localizacao">
+              {!local.ponto && (
+                <button type="button" className="btn-gps" onClick={local.pedir} disabled={local.status === 'buscando'}>
+                  <Icone nome="gps" tamanho={18} />
+                  {local.status === 'buscando' ? 'Buscando sua posição…' : 'Ver distância até mim'}
+                </button>
+              )}
+              {local.ponto && (
+                <p className="localizacao__nota">
+                  Distância em linha reta. Sua posição fica só neste navegador.{' '}
+                  <button type="button" className="link-btn" onClick={local.limpar}>Parar de usar</button>
+                </p>
+              )}
+              {local.status === 'negada' && (
+                <p className="localizacao__erro" role="alert">
+                  Não foi possível usar a sua localização: o acesso foi negado. Permita nas configurações do navegador e tente de novo.
+                </p>
+              )}
+              {local.status === 'indisponivel' && (
+                <p className="localizacao__erro" role="alert">Não conseguimos descobrir a sua posição agora. Tente de novo.</p>
+              )}
+            </div>
 
             {isPending && (
-              <div className="lista" aria-busy="true">
-                {[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto" />)}
+              <div aria-busy="true">
+                {[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto-in" />)}
               </div>
             )}
 
@@ -113,16 +124,15 @@ export default function Home() {
             {data && lista.length === 0 && <p>Nenhuma praia cadastrada para este esporte ainda.</p>}
 
             {lista.length > 0 && (
-              <ul className="lista">
-                {lista.map(({ praia, ref }) => (
-                  <CartaoPraia
-                    key={praia.slug}
-                    praia={praia}
-                    referencia={ref}
-                    luz={luz}
-                    destaque={melhor?.praia === praia}
-                    ativo={destaque?.origem === 'mapa' && destaque.slug === praia.slug}
-                    aoDestacar={destacarDaLista}
+              <ul className="lista-in">
+                {lista.map((item) => (
+                  <LinhaPraia
+                    key={item.praia.slug}
+                    item={item}
+                    mostrarHoje={mostrarHoje}
+                    km={item.km}
+                    ativo={destaque?.origem === 'mapa' && destaque.slug === item.praia.slug}
+                    aoDestacar={(slug) => setDestaque(slug ? { slug, origem: 'lista' } : null)}
                   />
                 ))}
               </ul>
@@ -131,11 +141,16 @@ export default function Home() {
         )}
 
         {mostrarMapa && (
-          <div className="home__mapa">
+          <div className="in-mapa">
             {data && lista.length > 0 ? (
               <Suspense fallback={<div className="mapa-reserva">Carregando o mapa…</div>}>
-                <MapaPraias itens={lista} ativa={destaque?.origem === 'lista' ? destaque.slug : null}
-                  aoPassarMouse={destacarDoMapa} 
+                <MapaPraias
+                  itens={lista}
+                  ativa={destaque?.origem === 'lista' ? destaque.slug : null}
+                  aoPassarMouse={(slug) => setDestaque(slug ? { slug, origem: 'mapa' } : null)}
+                  usuario={local.ponto}
+                  aoLocalizar={local.pedir}
+                  buscando={local.status === 'buscando'}
                 />
               </Suspense>
             ) : (

@@ -17,6 +17,17 @@ function AoNavegar() {
   return null;
 }
 
+function Marca() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#19c3d6" />
+      <path d="M14 6v15H7z" fill="#06223a" />
+      <path d="M17 10c5 3 7 7 8 11H17z" fill="#fff" />
+      <path d="M5 26c3-3 5-3 8 0s5 3 8 0 4-2 6 0" fill="none" stroke="#06223a" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function Layout() {
   const { usuario } = useAuth();
   const primeiroNome = usuario?.nome?.split(' ')[0];
@@ -33,19 +44,21 @@ export default function Layout() {
 
       <header className="topo">
         <div className="topo__interno">
-          <Link to="/" className="marca">
-            <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#ffc21a" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-              <path d="M2 12c4-5 8-5 13 0s9 5 13 0M2 21c4-5 8-5 13 0s9 5 13 0" />
-            </svg>
-            Maré Boa
-          </Link>
+          <Link to="/" className="marca"><Marca />Maré Boa</Link>
           <nav className="nav" aria-label="Principal">
-            <NavLink to="/" end>Praias</NavLink>
+            <NavLink to="/" end>Início</NavLink>
             <NavLink to="/comparar">Comparar</NavLink>
-            {usuario
-              ? <NavLink to="/conta">{primeiroNome ?? 'Conta'}</NavLink>
-              : <NavLink to="/entrar">Entrar</NavLink>}
+            <NavLink to="/sobre">Sobre</NavLink>
           </nav>
+          {usuario ? (
+            <Link to="/conta" className="usuario">
+              <span className="usuario__avatar" aria-hidden="true">{primeiroNome?.[0]?.toUpperCase() ?? 'C'}</span>
+              <span className="usuario__nome">{primeiroNome}</span>
+              <span className="so-leitor">Minha conta</span>
+            </Link>
+          ) : (
+            <Link to="/entrar" className="entrar">Entrar</Link>
+          )}
         </div>
       </header>
 

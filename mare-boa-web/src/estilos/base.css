@@ -11,37 +11,34 @@ body {
 }
 
 h1, h2, h3 { font-family: var(--fonte-titulo); }
-
-a { color: var(--mar); }
+a { color: var(--acento-texto); }
 button { font: inherit; cursor: pointer; }
 
-/* Anel duplo: aparece tanto sobre fundo claro quanto sobre o azul-marinho */
+/* Anel duplo: aparece sobre fundo claro e sobre o escuro */
 :focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px var(--mar); }
+[tabindex='-1']:focus-visible { outline: none; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
 
+[data-v='otimo'] { --v-fundo: var(--otimo-fundo); --v-texto: var(--otimo-texto); --v-suave: var(--otimo-suave); --v-tom: var(--otimo-tom); }
+[data-v='bom'] { --v-fundo: var(--bom-fundo); --v-texto: var(--bom-texto); --v-suave: var(--bom-suave); --v-tom: var(--bom-tom); }
+[data-v='regular'] { --v-fundo: var(--regular-fundo); --v-texto: var(--regular-texto); --v-suave: var(--regular-suave); --v-tom: var(--regular-tom); }
+[data-v='fraco'] { --v-fundo: var(--fraco-fundo); --v-texto: var(--fraco-texto); --v-suave: var(--fraco-suave); --v-tom: var(--fraco-tom); }
+[data-v='nao_recomendado'] { --v-fundo: var(--nao-fundo); --v-texto: var(--nao-texto); --v-suave: var(--nao-suave); --v-tom: var(--nao-tom); }
+[data-v='sem_dados'] { --v-fundo: var(--sem-fundo); --v-texto: var(--sem-texto); --v-suave: var(--sem-suave); --v-tom: var(--sem-tom); }
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-
-.topo { background: var(--mar); }
-.topo__interno, .rodape {
-  width: 100%;
-  max-width: var(--largura-max);
-  margin: 0 auto;
-  padding: 12px clamp(16px, 3vw, 40px);
-}
-.marca {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--fonte-titulo);
-  font-size: 26px;
-  font-weight: 800;
-  color: #fff;
-  text-decoration: none;
-}
-
 .limite {
   width: 100%;
   max-width: var(--largura-max);
@@ -49,9 +46,105 @@ button { font: inherit; cursor: pointer; }
   padding: 0 clamp(16px, 3vw, 40px);
 }
 .conteudo { flex: 1; }
+.conteudo:focus { outline: none; }
 
-.rodape { color: var(--nevoa); font-size: 13px; }
+.pular {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 2000;
+  padding: 12px 18px;
+  border-radius: var(--raio-m);
+  background: var(--acento);
+  color: #06223a;
+  font-weight: 700;
+}
+.pular:focus { top: 8px; }
+
+/* Cabeçalho */
+.topo { background: var(--noite); color: #fff; }
+.topo__interno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  width: 100%;
+  max-width: var(--largura-max);
+  min-height: 72px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 3vw, 40px);
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 18px;
+  font: 700 20px var(--fonte-titulo);
+  color: #fff;
+  text-decoration: none;
+}
+.nav { display: flex; gap: 4px; overflow-x: auto; }
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  color: #cfe4f3;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.nav a[aria-current='page'] { background: var(--acento); color: #06223a; }
+.usuario {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.usuario__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--mar);
+  font-weight: 800;
+}
+.entrar {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid #fff;
+  border-radius: 22px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (max-width: 719px) {
+  .nav { order: 3; flex-basis: 100%; }
+  .usuario__nome { display: none; }
+}
+
+.rodape {
+  width: 100%;
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 16px clamp(16px, 3vw, 40px) 24px;
+  color: var(--nevoa);
+  font-size: 13px;
+}
 .rodape p { margin: 4px 0; }
+.rodape a { display: inline-block; padding: 4px 0; }
 
 .selo {
   display: inline-flex;
@@ -61,47 +154,7 @@ button { font: inherit; cursor: pointer; }
   border-radius: 99px;
   font-size: 13px;
   font-weight: 700;
+  background: var(--v-fundo, var(--sem-fundo));
+  color: var(--v-texto, var(--sem-texto));
 }
 .selo svg { width: 14px; height: 14px; flex: none; }
-.selo[data-v='otimo'] { background: var(--otimo-fundo); color: var(--otimo-texto); }
-.selo[data-v='bom'] { background: var(--bom-fundo); color: var(--bom-texto); }
-.selo[data-v='regular'] { background: var(--regular-fundo); color: var(--regular-texto); }
-.selo[data-v='fraco'] { background: var(--fraco-fundo); color: var(--fraco-texto); }
-.selo[data-v='nao_recomendado'] { background: var(--nao-fundo); color: var(--nao-texto); }
-.selo[data-v='sem_dados'] { background: var(--sem-fundo); color: var(--sem-texto); }
-
-.topo__interno { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.nav { display: flex; gap: 4px; }
-.nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 22px;
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
-}
-.nav a[aria-current='page'] { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 -3px 0 var(--sol); }
-
-.pular {
-  position: absolute;
-  left: 8px;
-  top: -64px;
-  z-index: 2000;
-  padding: 12px 18px;
-  border-radius: var(--raio-m);
-  background: var(--sol);
-  color: #2b1d00;
-  font-weight: 700;
-}
-.pular:focus { top: 8px; }
-.conteudo:focus { outline: none; }
-.topo__interno { flex-wrap: wrap; }
-.rodape a { display: inline-block; padding: 4px 0; }
-
-/* Elementos com tabindex="-1" só recebem foco por código (conteúdo e títulos das páginas): sem anel */
-[tabindex='-1']:focus-visible {
-  outline: none;
-  box-shadow: none;
-}

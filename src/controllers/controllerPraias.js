@@ -11,6 +11,16 @@ const ESPORTES = ['kitesurf', 'surf', 'sup'];
 const NIVEIS = ['iniciante', 'intermediario', 'avancado'];
 const LIMITE_HORAS = 3;
 const DIA_MS = 24 * 3600000;
+const HORAS_REGUA = Array.from({ length: 13 }, (_, i) => i + 5); // 5h às 17h
+
+function reguaDoDia(notasDoDia) {
+  const porHora = new Map(notasDoDia.map((n) => [horaLocalFortaleza(n.data_hora), n]));
+  return HORAS_REGUA.map((h) => {
+    const n = porHora.get(h);
+    if (!n || n.nota === null) return 'sem_dados';
+    return n.bloqueada ? 'nao_recomendado' : n.veredito;
+  });
+}
 
 const desatualizado = (data) =>
   !data || (Date.now() - new Date(data).getTime()) / 3600000 > LIMITE_HORAS;
@@ -46,13 +56,16 @@ async function controllerListarPraias(req, res) {
     const recorte = (r) => ({ janela: r.janela, nota_dia: r.nota_dia, veredito: r.veredito, bloqueada: r.bloqueada });
 
     const praias = linhas.map((p) => {
-      const dela = notas.filter((n) => n.praia_id === p.id);
-      const resumoHoje = resumirDia(dela.filter((n) => new Date(n.data_hora) < amanha), { aPartirDe: horaCheia });
-      const resumoAmanha = resumirDia(dela.filter((n) => new Date(n.data_hora) >= amanha));
+    const dela = notas.filter((n) => n.praia_id === p.id);
+    const notasHoje = dela.filter((n) => new Date(n.data_hora) < amanha);
+    const notasAmanha = dela.filter((n) => new Date(n.data_hora) >= amanha);
+    const resumoHoje = resumirDia(notasHoje, { aPartirDe: horaCheia });
+    const resumoAmanha = resumirDia(notasAmanha);
 
       return {
         slug: p.slug,
         nome: p.nome,
+        cidade: p.cidade,
         latitude: Number(p.latitude),
         longitude: Number(p.longitude),
         nota: p.nota,
@@ -65,6 +78,7 @@ async function controllerListarPraias(req, res) {
           : classificarDirecao(diferencaAngular(p.direcao_vento_graus, p.orientacao_costa_graus)),
         hoje: recorte(resumoHoje),
         amanha: recorte(resumoAmanha),
+        regua: { hoje: reguaDoDia(notasHoje), amanha: reguaDoDia(notasAmanha) },
       };
     });
 
