@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon ./src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "atualizar": "node src/scripts/atualizar.js"
   },
   "keywords": [],
   "author": "",
