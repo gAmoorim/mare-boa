@@ -9,7 +9,7 @@ import { num } from '../../utils/serieHoras.js';
 import SeletorEsporte from '../SeletorEsporte.jsx';
 import FaixaAtualizacao from '../FaixaAtualizacao.jsx';
 import Icone from '../Icones.jsx';
-import ArteHero from './ArteHero.jsx';
+import { OndasHero, KiteHero } from './ArteHero.jsx';
 
 const NOME_NA_FRASE = { kitesurf: 'kitesurf', surf: 'surf', sup: 'SUP' };
 const DIRECAO = {
@@ -65,17 +65,17 @@ export default function HeroInicio({
     sub = 'Veja o motivo em cada praia da lista.';
   }
 
-  const chips = [
+  const dadosDoDia = [
     { icone: 'vento', rotulo: 'Vento', valor: hora && !vazio(hora.vento_nos) ? `${Math.round(hora.vento_nos)} nós${vazio(hora.rajada_nos) ? '' : `, rajada ${Math.round(hora.rajada_nos)}`}` : null },
     { icone: 'onda', rotulo: 'Ondas', valor: hora && !vazio(hora.onda.altura_m) ? `${num(hora.onda.altura_m, 1)} m${vazio(hora.onda.periodo_s) ? '' : `, ${Math.round(hora.onda.periodo_s)} s`}` : null },
     { icone: 'chuva', rotulo: 'Chuva', valor: hora && !vazio(hora.probabilidade_chuva) ? `${Math.round(hora.probabilidade_chuva)}%` : null },
     { icone: 'sol', rotulo: 'UV', valor: hora && !vazio(hora.indice_uv) ? num(hora.indice_uv, 0) : null },
   ];
-  const quandoChips = hora ? (mostrarHoje ? 'agora' : `amanhã às ${horaFortaleza(hora.data_hora)}h`) : '';
+  const quandoDados = hora ? (mostrarHoje ? 'agora' : `amanhã às ${horaFortaleza(hora.data_hora)}h`) : '';
 
   return (
     <section className="hero-in" aria-labelledby="titulo-hero">
-      <ArteHero />
+      <OndasHero />
       <div className="limite hero-in__grade">
         <div className="hero-in__texto">
           {melhor && (
@@ -87,21 +87,23 @@ export default function HeroInicio({
           <SeletorEsporte esporte={esporte} nivel={nivel} aoMudar={aoMudarPrefs} />
           {melhor && (
             <>
-              <ul className="chips" aria-label={`Condições de ${quando.toLowerCase()} em ${melhor.praia.nome}`}>
-                {chips.map((c) => (
-                  <li key={c.rotulo} className="chip">
+              <ul className="hero-dados" aria-label={`Condições de ${quando.toLowerCase()} em ${melhor.praia.nome}`}>
+                {dadosDoDia.map((c) => (
+                  <li key={c.rotulo} className="hero-dado">
                     <Icone nome={c.icone} tamanho={24} />
                     <span><small>{c.rotulo}</small><b>{c.valor ?? (previsao.isPending ? '…' : 'sem dado')}</b></span>
                   </li>
                 ))}
               </ul>
-              {quandoChips && <p className="hero-in__nota-chips">Dados de {quandoChips}.</p>}
+              {quandoDados && <p className="hero-in__nota-dados">Dados de {quandoDados}.</p>}
             </>
           )}
         </div>
 
+        <div className="hero-in__arte"><KiteHero /></div>
+
         <div className="hero-in__nota">
-          <div className="dias" role="group" aria-label="Dia">
+          <div className="hero-dias" role="group" aria-label="Dia">
             <button type="button" aria-pressed={mostrarHoje} disabled={!luz} onClick={() => aoMudarDia('hoje')}
               title={luz ? undefined : 'Já passou do horário de luz de hoje'}>Hoje</button>
             <button type="button" aria-pressed={!mostrarHoje} onClick={() => aoMudarDia('amanha')}>Amanhã</button>

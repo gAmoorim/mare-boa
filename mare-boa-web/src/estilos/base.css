@@ -43,7 +43,7 @@ button { font: inherit; cursor: pointer; }
   width: 100%;
   max-width: var(--largura-max);
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 40px);
+  padding: 0 clamp(16px, 4vw, 64px)
 }
 .conteudo { flex: 1; }
 .conteudo:focus { outline: none; }
@@ -72,7 +72,7 @@ button { font: inherit; cursor: pointer; }
   max-width: var(--largura-max);
   min-height: 72px;
   margin: 0 auto;
-  padding: 8px clamp(16px, 3vw, 40px);
+  padding: 8px clamp(16px, 4vw, 64px)
 }
 .marca {
   display: inline-flex;
@@ -139,7 +139,7 @@ button { font: inherit; cursor: pointer; }
   width: 100%;
   max-width: var(--largura-max);
   margin: 0 auto;
-  padding: 16px clamp(16px, 3vw, 40px) 24px;
+  padding: 16px clamp(16px, 4vw, 64px) 24px;
   color: var(--nevoa);
   font-size: 13px;
 }

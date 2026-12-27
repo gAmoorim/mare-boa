@@ -74,8 +74,8 @@ export default function Home() {
 
       <div className="limite in-grade">
         {mostrarLista && (
-          <section className={`painel${isPlaceholderData ? ' painel--carregando' : ''}`} aria-labelledby="titulo-lista">
-            <div className="painel__topo">
+          <section className={`lista-painel${isPlaceholderData ? ' lista-painel--carregando' : ''}`} aria-labelledby="titulo-lista">
+            <div className="lista-painel__topo">
               <h2 id="titulo-lista">Spots em destaque</h2>
               {local.ponto && (
                 <div className="ordem" role="group" aria-label="Ordenar por">
