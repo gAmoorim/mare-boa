@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './estilos/tokens.css';
 import './estilos/base.css';
+import './estilos/comum.css';
 import App from './App.jsx';
 import ErroGeral from './componentes/ErroGeral.jsx';
 import { AuthProvider } from './contexto/AuthContext.jsx';

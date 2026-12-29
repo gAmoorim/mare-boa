@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/cliente.js';
 import { usePreferencias } from '../hooks/usePreferencias.js';
+import { useTitulo } from '../hooks/useTitulo.js';
 import { prepararLista } from '../utils/referencia.js';
 import { horaFortaleza } from '../utils/formato.js';
 import { proximosDias, isoDoHorario, descreverHorario } from '../utils/quando.js';
-import { useTitulo } from '../hooks/useTitulo.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import FaixaAtualizacao from '../componentes/FaixaAtualizacao.jsx';
 import TabelaComparacao from '../componentes/TabelaComparacao.jsx';
-import '../estilos/home.css';
+import { OndasHero } from '../componentes/inicio/ArteHero.jsx';
+import '../estilos/inicio.css';
 import '../estilos/comparar.css';
 
 const HORAS = Array.from({ length: 13 }, (_, i) => i + 5); // 5h até 17h
@@ -72,21 +73,19 @@ export default function Comparar() {
 
   return (
     <>
-      <section className="hero">
-        <div className="limite hero__interno">
-          <div className="hero__texto">
-            <h1>Comparar praias</h1>
-            <p className="hero__sub">Veja lado a lado qual está melhor no mesmo horário</p>
+      <section className="hero-in hero-in--simples" aria-labelledby="titulo-comparar">
+        <OndasHero />
+        <div className="limite hero-in__grade">
+          <div className="hero-in__texto">
+            <h1 id="titulo-comparar">Comparar praias</h1>
+            <p className="hero-in__sub">Veja lado a lado qual está melhor no mesmo horário.</p>
             {lista.data && <FaixaAtualizacao atualizadoEm={lista.data.atualizado_em} desatualizado={lista.data.desatualizado} />}
             <SeletorEsporte esporte={esporte} nivel={nivel} aoMudar={mudar} />
           </div>
         </div>
-        <svg className="hero__onda" viewBox="0 0 1280 28" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 14C160 0 320 0 480 14S800 28 960 14 1200 0 1280 14V28H0Z" />
-        </svg>
       </section>
 
-      <div className="limite comparar">
+      <div className="limite cp">
         {lista.isError && !lista.data && (
           <div className="erro" role="alert">
             <p>{lista.error.message}</p>
@@ -98,13 +97,13 @@ export default function Comparar() {
 
         {lista.data && (
           <>
-            <fieldset className="escolha">
+            <fieldset className="cp-escolha">
               <legend>Praias (de 2 a {MAXIMO})</legend>
-              <div className="escolha__grade">
+              <div className="cp-escolha__grade">
                 {ordenadas.map(({ praia }) => {
                   const marcada = escolhidas.includes(praia.slug);
                   return (
-                    <label key={praia.slug} className={`escolha__item${marcada ? ' escolha__item--on' : ''}`}>
+                    <label key={praia.slug} className={`cp-item${marcada ? ' cp-item--on' : ''}`}>
                       <input
                         type="checkbox"
                         checked={marcada}
@@ -117,11 +116,11 @@ export default function Comparar() {
                 })}
               </div>
               {escolhidas.length < 2 && (
-                <p className="escolha__aviso" role="status">Escolha pelo menos 2 praias para comparar.</p>
+                <p className="cp-aviso" role="status">Escolha pelo menos 2 praias para comparar.</p>
               )}
             </fieldset>
 
-            <div className="quando">
+            <div className="cp-quando">
               <label>
                 Dia
                 <select value={dia} onChange={(ev) => mudarDia(ev.target.value)}>
@@ -150,10 +149,10 @@ export default function Comparar() {
         )}
 
         {resultado && (
-          <section aria-live="polite" className={comp.isPlaceholderData ? 'home--carregando' : undefined}>
-            <p className="resultado__resumo">
+          <section aria-live="polite" style={{ opacity: comp.isPlaceholderData ? 0.6 : 1 }}>
+            <p className="cp-resumo">
               {melhorPraia
-                ? `Melhor opção para ${descreverHorario(resultado.data_hora)}: ${melhorPraia.nome} (nota ${melhorPraia.nota}).`
+                ? `Melhor opção para ${descreverHorario(resultado.data_hora)}: ${melhorPraia.nome}, nota ${melhorPraia.nota}.`
                 : 'Nenhuma das praias escolhidas está liberada nesse horário.'}
             </p>
             <TabelaComparacao praias={resultado.praias} melhor={resultado.melhor} />

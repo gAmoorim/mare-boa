@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/cliente.js';
 import { usePreferencias } from '../hooks/usePreferencias.js';
+import { useTitulo } from '../hooks/useTitulo.js';
+import { VEREDITOS } from '../utils/veredito.js';
 import { linhasDeJanela } from '../utils/referencia.js';
 import { faixaJanela, horaFortaleza } from '../utils/formato.js';
 import { ROTULOS_SEGURANCA } from '../utils/seguranca.js';
-import { useTitulo } from '../hooks/useTitulo.js';
+import { isoDoHorario } from '../utils/quando.js';
 import { agruparPorDia, linhasDoGrafico, extremo, num } from '../utils/serieHoras.js';
 import SeletorEsporte from '../componentes/SeletorEsporte.jsx';
 import SeletorDia from '../componentes/SeletorDia.jsx';
@@ -15,12 +17,17 @@ import SeloVeredito from '../componentes/SeloVeredito.jsx';
 import BussolaVento from '../componentes/BussolaVento.jsx';
 import GraficoHoras from '../componentes/GraficoHoras.jsx';
 import GradeSemana from '../componentes/GradeSemana.jsx';
-import '../estilos/home.css';
+import ReguaGrande from '../componentes/ReguaGrande.jsx';
+import DadosDoDia from '../componentes/DadosDoDia.jsx';
+import Regua from '../componentes/inicio/Regua.jsx';
+import { OndasHero, KiteHero } from '../componentes/inicio/ArteHero.jsx';
+import '../estilos/inicio.css';
 import '../estilos/praia.css';
 
-const S_NOTA = [{ chave: 'nota', nome: 'Nota', unidade: '/100', tipo: 'bar', cor: '#2bd67b', porVeredito: true }];
+const NOME_NA_FRASE = { kitesurf: 'kitesurf', surf: 'surf', sup: 'SUP' };
+
 const S_VENTO = [
-  { chave: 'vento', nome: 'Vento', unidade: 'nós', tipo: 'area', cor: '#062a47', casas: 1 },
+  { chave: 'vento', nome: 'Vento', unidade: 'nós', tipo: 'area', cor: '#0a2a45', casas: 1 },
   { chave: 'rajada', nome: 'Rajada', unidade: 'nós', tipo: 'line', cor: '#c2410c', tracejado: true, casas: 1 },
 ];
 const S_ONDAS = [
@@ -38,21 +45,34 @@ const S_TEMP_UV = [
 ];
 
 const txt = (ext, unidade, casas = 0) => (ext ? `${num(ext.valor, casas)} ${unidade} às ${ext.rotulo}` : 'sem dado');
+const vazio = (v) => v === null || v === undefined;
 
-function CartaoJanela({ titulo, dia }) {
+// Veredito de cada hora das 5h às 17h, para a régua pequena
+function veredictosDoDia(linhas) {
+  return Array.from({ length: 13 }, (_, i) => {
+    const l = linhas.find((x) => x.hora === 5 + i);
+    if (!l || l.nota === null) return 'sem_dados';
+    return l.bloqueada ? 'nao_recomendado' : l.veredito;
+  });
+}
+
+function LinhaJanela({ titulo, dia, veredictos }) {
   return (
-    <article className="janela">
-      <span className="nota" data-v={dia.veredito ?? 'sem_dados'}>{dia.nota_dia ?? '—'}</span>
-      <div>
+    <div className="pr-jan">
+      <div className="pr-jan__topo">
         <h3>{titulo}</h3>
-        {dia.janela ? (
-          <p className="janela__faixa">{faixaJanela(dia.janela)}</p>
-        ) : (
-          <p className="janela__msg">{dia.mensagem ?? 'Sem janela boa neste dia'}</p>
-        )}
         {dia.nota_dia !== null && <SeloVeredito veredito={dia.veredito} />}
       </div>
-    </article>
+      {dia.janela ? (
+        <>
+          <p className="pr-jan__faixa">{faixaJanela(dia.janela)}</p>
+          <p className="pr-jan__nota">Nota média da janela: {dia.nota_dia}</p>
+        </>
+      ) : (
+        <p className="pr-jan__msg">{dia.mensagem ?? 'Sem janela boa neste dia'}</p>
+      )}
+      {veredictos && <Regua veredictos={veredictos} janela={dia.janela} />}
+    </div>
   );
 }
 
@@ -63,6 +83,7 @@ export default function Praia() {
 
   const base = useQuery({ queryKey: ['praia', slug], queryFn: () => api(`/praias/${slug}`) });
   useTitulo(base.data?.praia?.nome);
+
   const esportesDaPraia = base.data?.esportes ?? [];
   const esporte = esportesDaPraia.some((e) => e.slug === preferido) ? preferido : esportesDaPraia[0]?.slug;
 
@@ -83,10 +104,10 @@ export default function Praia() {
     queryFn: () => api(`/praias/${slug}/semana?esporte=${esporte}&nivel=${nivel}`),
     enabled: Boolean(esporte),
     placeholderData: (anterior) => anterior,
-  })
+  });
 
   if (base.isPending) {
-    return <div className="limite"><div className="esqueleto" style={{ marginTop: 24, height: 220 }} /></div>;
+    return <div className="limite"><div className="esqueleto" style={{ marginTop: 24, height: 260 }} /></div>;
   }
 
   if (base.isError) {
@@ -107,30 +128,41 @@ export default function Praia() {
   const dados = detalhe.data;
   const e = dados?.esporte;
   const luz = e?.agora?.luz ?? true;
+  const nomeFrase = NOME_NA_FRASE[esporte] ?? esporte;
+
   const heroNota = e ? (luz ? e.agora.nota : e.amanha.nota_dia) : null;
   const heroVeredito = e ? (luz ? e.agora.veredito : e.amanha.veredito) : 'sem_dados';
-  const linhas = e ? linhasDeJanela({ hoje: e.hoje, amanha: e.amanha }, luz) : [];
+  const linhasHero = e ? linhasDeJanela({ hoje: e.hoje, amanha: e.amanha }, luz) : [];
 
+  // Hora em foco: a atual (de dia) ou o começo da janela de amanhã (à noite)
   const horaCheia = Math.floor(Date.now() / 3600000) * 3600000;
-  const agoraHora = previsao.data?.horas.find((h) => new Date(h.data_hora).getTime() === horaCheia);
-  const temVento = agoraHora && agoraHora.vento_nos !== null && agoraHora.direcao_vento_graus !== null;
+  const alvo = luz
+    ? horaCheia
+    : new Date(e?.amanha?.janela ? e.amanha.janela.inicio : isoDoHorario(1, 12)).getTime();
+  const horaFoco = previsao.data?.horas.find((h) => new Date(h.data_hora).getTime() === alvo) ?? null;
+  const rotuloFoco = horaFoco ? (luz ? 'agora' : `amanhã às ${horaFortaleza(horaFoco.data_hora)}h`) : '';
+  const temVento = horaFoco && !vazio(horaFoco.vento_nos) && !vazio(horaFoco.direcao_vento_graus);
 
   const bloqueioAgora = luz && e?.agora?.bloqueada
     ? e.agora.alertas_seguranca.map((a) => ROTULOS_SEGURANCA[a] ?? a).join(', ')
     : null;
 
-  // Gráficos: o dia escolhido (à noite, começa por amanhã)
+  // Dia escolhido para a régua e os gráficos (à noite, começa por amanhã)
   const dias = previsao.data ? agruparPorDia(previsao.data.horas) : [];
   const indiceDia = Math.min(diaEscolhido ?? (luz ? 0 : 1), Math.max(dias.length - 1, 0));
   const lin = dias[indiceDia] ? linhasDoGrafico(dias[indiceDia].horas) : [];
   const agoraRotulo = indiceDia === 0 ? `${horaFortaleza(new Date())}h` : null;
+  const janelaDoDia = dias[indiceDia]
+    ? semana.data?.dias.find((d) => d.data === dias[indiceDia].chave)?.janela ?? null
+    : null;
 
   const escolherDia = (i) => {
     setDiaEscolhido(i);
     document.getElementById('t-horas')?.scrollIntoView({ block: 'start' });
   };
 
-  const notaMax = extremo(lin, 'nota');
+  // Mesmas horas da régua (5h às 17h): fora delas ninguém pratica, e a nota só distorceria o resumo
+  const notaMax = extremo(lin.filter((l) => l.hora >= 5 && l.hora <= 17), 'nota');
   const ventoMax = extremo(lin, 'vento');
   const rajadaMax = extremo(lin, 'rajada');
   const ondaMax = extremo(lin, 'onda');
@@ -144,12 +176,17 @@ export default function Praia() {
 
   return (
     <>
-      <section className="hero">
-        <div className="limite hero__interno">
-          <div className="hero__texto">
-            <Link to="/" className="voltar">← Todas as praias</Link>
-            <h1>{praia.nome}</h1>
-            <p className="hero__sub">{praia.cidade} · CE</p>
+      <section className="hero-in" aria-labelledby="titulo-praia">
+        <OndasHero />
+        <div className="limite hero-in__grade">
+          <div className="hero-in__texto">
+            <nav className="migalhas" aria-label="Você está em">
+              <Link to="/">Início</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{praia.nome}</span>
+            </nav>
+            <h1 id="titulo-praia">{praia.nome}</h1>
+            <p className="hero-in__sub">{praia.cidade}, Ceará</p>
             {dados && <FaixaAtualizacao atualizadoEm={dados.atualizado_em} desatualizado={dados.desatualizado} />}
             <SeletorEsporte
               esporte={esporte}
@@ -157,112 +194,118 @@ export default function Praia() {
               aoMudar={atualizarPrefs}
               disponiveis={esportesDaPraia.map((s) => s.slug)}
             />
-              {esporte && (
-              <Link className="pilula pilula--link" to={`/conta?praia=${slug}&esporte=${esporte}`}>
+            {horaFoco && (
+              <DadosDoDia hora={horaFoco} legenda={rotuloFoco} rotuloLista={`Condições em ${praia.nome}`} />
+            )}
+            {esporte && (
+              <Link className="btn-alerta" to={`/conta?praia=${slug}&esporte=${esporte}`}>
                 Criar alerta para {praia.nome}
               </Link>
             )}
           </div>
 
+          <div className="hero-in__arte"><KiteHero /></div>
+
           {e && (
-            <div className="melhor">
-              <span className="melhor__nota" data-v={heroVeredito}>{heroNota ?? '—'}</span>
-              <div>
-                <p className="melhor__rotulo">{luz ? 'Agora' : 'Amanhã'}</p>
-                <p className="melhor__nome"><SeloVeredito veredito={heroVeredito} /></p>
-                {linhas.map((linha) => <p key={linha} className="melhor__linha">{linha}</p>)}
-              </div>
+            <div className="hero-in__nota">
+              <p className="hero-in__rotulo">{luz ? 'Agora' : 'Amanhã'}</p>
+              <p className="nota-gigante" aria-label={`Nota ${heroNota ?? 'sem dados'} de 100`}>
+                <span>{heroNota ?? '—'}</span><small>/100</small>
+              </p>
+              <span className="selo-hero" data-v={heroVeredito}>
+                {VEREDITOS[heroVeredito]?.rotulo} para {nomeFrase}
+              </span>
+              {linhasHero.map((linha) => <p key={linha} className="hero-in__nota-linha">{linha}</p>)}
             </div>
           )}
         </div>
-        <svg className="hero__onda" viewBox="0 0 1280 28" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 14C160 0 320 0 480 14S800 28 960 14 1200 0 1280 14V28H0Z" />
-        </svg>
       </section>
 
-      <div className="limite" style={{ paddingTop: 12 }}>
+      <div className="limite">
         {bloqueioAgora && (
-          <p className="alerta-seguranca" role="alert">
-            Condições bloqueadas agora por segurança: {bloqueioAgora}.
-          </p>
+          <p className="pr-alerta" role="alert">Condições bloqueadas agora por segurança: {bloqueioAgora}.</p>
         )}
         {detalhe.isError && !dados && (
-          <div className="erro" role="alert">
+          <div className="erro" role="alert" style={{ marginTop: 16 }}>
             <p>{detalhe.error.message}</p>
             <button type="button" className="botao" onClick={() => detalhe.refetch()}>Tentar de novo</button>
           </div>
         )}
       </div>
 
-      <div className="limite praia__grade">
-        <section aria-labelledby="t-janelas">
-          <h2 id="t-janelas">Melhor janela</h2>
-          {e ? (
-            <div className="janelas">
-              <CartaoJanela titulo="Hoje" dia={e.hoje} />
-              <CartaoJanela titulo="Amanhã" dia={e.amanha} />
-            </div>
-          ) : (
-            <div className="esqueleto" style={{ height: 170 }} />
+      <div className="limite pr-condicoes">
+        <section className="pr-bussola" aria-labelledby="t-vento">
+          <h2 id="t-vento">Vento {rotuloFoco}</h2>
+          {previsao.isPending && <div className="esqueleto" style={{ width: '100%', height: 260 }} />}
+          {previsao.isError && !previsao.data && (
+            <>
+              <p role="alert">{previsao.error.message}</p>
+              <button type="button" className="botao" onClick={() => previsao.refetch()}>Tentar de novo</button>
+            </>
           )}
+          {previsao.data && (temVento ? (
+            <BussolaVento
+              graus={horaFoco.direcao_vento_graus}
+              orientacaoCosta={previsao.data.praia.orientacao_costa_graus}
+              ventoNos={horaFoco.vento_nos}
+              rajadaNos={horaFoco.rajada_nos}
+              relativa={horaFoco.direcao_relativa}
+            />
+          ) : (
+            <p>Sem dado de vento para este horário.</p>
+          ))}
         </section>
 
-        <section aria-labelledby="t-vento">
-          <h2 id="t-vento">Vento agora</h2>
-          <div className="painel">
-            {previsao.isPending && <div className="esqueleto" style={{ height: 200 }} />}
-            {previsao.isError && !previsao.data && (
-              <>
-                <p role="alert">{previsao.error.message}</p>
-                <button type="button" className="botao" onClick={() => previsao.refetch()}>Tentar de novo</button>
-              </>
-            )}
-            {previsao.data && (temVento ? (
-              <BussolaVento
-                graus={agoraHora.direcao_vento_graus}
-                orientacaoCosta={previsao.data.praia.orientacao_costa_graus}
-                ventoNos={agoraHora.vento_nos}
-                rajadaNos={agoraHora.rajada_nos}
-                relativa={agoraHora.direcao_relativa}
-              />
-            ) : (
-              <p>Sem dado de vento para este horário.</p>
-            ))}
-          </div>
+        <section className="pr-painel" aria-labelledby="t-janelas">
+          <h2 id="t-janelas">Melhor janela</h2>
+          {e ? (
+            <>
+              <LinhaJanela titulo="Hoje" dia={e.hoje} veredictos={dias[0] ? veredictosDoDia(linhasDoGrafico(dias[0].horas)) : null} />
+              <LinhaJanela titulo="Amanhã" dia={e.amanha} veredictos={dias[1] ? veredictosDoDia(linhasDoGrafico(dias[1].horas)) : null} />
+            </>
+          ) : (
+            <div className="esqueleto" style={{ height: 220 }} />
+          )}
         </section>
       </div>
 
       {dias.length > 0 && (
-        <section className="limite semana-secao" aria-labelledby="t-semana">
+        <section className="limite pr-secao" aria-labelledby="t-semana">
           <h2 id="t-semana">Próximos 7 dias</h2>
           <GradeSemana dias={dias} resumos={semana.data?.dias} aoEscolherDia={escolherDia} />
         </section>
       )}
 
       {dias.length > 0 && (
-        <section className="limite graficos" aria-labelledby="t-horas">
+        <section className="limite pr-secao pr-fim" aria-labelledby="t-horas">
           <h2 id="t-horas">Hora a hora</h2>
           <SeletorDia dias={dias} indice={indiceDia} aoMudar={setDiaEscolhido} />
 
+          <div className="pr-painel pr-regua">
+            <div className="pr-secao__cab">
+              <h3>Nota por hora</h3>
+              <p>
+                {notaMax ? `Das 5h às 17h, a melhor hora é ${notaMax.rotulo}, nota ${notaMax.valor}.` : 'Sem notas neste dia.'} O contorno marca a melhor janela.
+              </p>
+            </div>
+            <ReguaGrande
+              linhas={lin}
+              janela={janelaDoDia}
+              horaAgora={indiceDia === 0 ? horaFortaleza(new Date()) : null}
+            />
+          </div>
+
           <div className="graficos__grade">
             <GraficoHoras
-              titulo="Nota por hora"
-              resumo={notaMax ? `Melhor hora: ${notaMax.rotulo} (nota ${notaMax.valor})` : 'Sem notas para este dia'}
-              dados={lin}
-              series={S_NOTA}
-              dominioEsq={[0, 100]}
-              agora={agoraRotulo}
-            />
-            <GraficoHoras
               titulo="Vento e rajada"
-              resumo={`Vento máx. ${txt(ventoMax, 'nós')} · rajada máx. ${txt(rajadaMax, 'nós')}`}
+              resumo={`Vento máx. ${txt(ventoMax, 'nós')}, rajada máx. ${txt(rajadaMax, 'nós')}`}
               dados={lin}
               series={S_VENTO}
               agora={agoraRotulo}
             />
             <GraficoHoras
               titulo="Ondas"
-              resumo={`Altura máx. ${txt(ondaMax, 'm', 1)} · período máx. ${txt(periodoMax, 's', 1)}`}
+              resumo={`Altura máx. ${txt(ondaMax, 'm', 1)}, período máx. ${txt(periodoMax, 's', 1)}`}
               dados={lin}
               series={S_ONDAS}
               agora={agoraRotulo}
@@ -281,7 +324,7 @@ export default function Praia() {
             />
             <GraficoHoras
               titulo="Chuva"
-              resumo={`Total do dia: ${num(chuvaTotal, 1)} mm · probabilidade máx. ${probMax ? `${num(probMax.valor)}% às ${probMax.rotulo}` : 'sem dado'}`}
+              resumo={`Total do dia: ${num(chuvaTotal, 1)} mm, probabilidade máx. ${probMax ? `${num(probMax.valor)}% às ${probMax.rotulo}` : 'sem dado'}`}
               dados={lin}
               series={S_CHUVA}
               dominioDir={[0, 100]}
@@ -289,7 +332,7 @@ export default function Praia() {
             />
             <GraficoHoras
               titulo="Temperatura e UV"
-              resumo={`Máx. ${txt(tempMax, '°C', 1)} · UV máx. ${uvMax ? `${num(uvMax.valor, 1)} às ${uvMax.rotulo}${uvMax.valor >= 8 ? ' (use protetor solar)' : ''}` : 'sem dado'}`}
+              resumo={`Máx. ${txt(tempMax, '°C', 1)}, UV máx. ${uvMax ? `${num(uvMax.valor, 1)} às ${uvMax.rotulo}${uvMax.valor >= 8 ? ' (use protetor solar)' : ''}` : 'sem dado'}`}
               dados={lin}
               series={S_TEMP_UV}
               dominioEsq={['auto', 'auto']}

@@ -1,0 +1,62 @@
+/* Peças usadas em várias páginas */
+.botao, a.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--mar);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.erro { padding: 16px; background: var(--papel); border: 2px solid var(--nao-fundo); border-radius: var(--raio-g); }
+.erro p { margin: 0 0 12px; }
+
+@keyframes pulsar { 50% { opacity: 0.5; } }
+.esqueleto { background: var(--sem-fundo); border-radius: var(--raio-g); animation: pulsar 1.4s ease-in-out infinite; }
+
+.atualizacao { margin: 8px 0 12px; color: var(--nevoa); font-size: 14px; }
+.aviso { margin: 10px 0 14px; padding: 10px 14px; border-radius: var(--raio-m); background: var(--sol); color: #2b1d00; font-weight: 700; }
+
+.seletor { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.seletor__esportes { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilula {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  border: 1.5px solid #9fb4c4;
+  background: var(--papel);
+  color: var(--mar);
+  font-weight: 700;
+  font-size: 14px;
+}
+.pilula[aria-pressed='true'] { background: var(--mar); border-color: var(--mar); color: #fff; }
+.seletor__nivel { display: flex; align-items: center; gap: 8px; color: var(--nevoa); font-weight: 700; font-size: 14px; }
+.seletor__nivel select {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 1.5px solid #9fb4c4;
+  background: var(--papel);
+  color: var(--mar);
+  font: inherit;
+  font-weight: 700;
+}
+
+.nota-q {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--raio-m);
+  background: var(--v-fundo);
+  color: var(--v-texto);
+  font: 800 24px var(--fonte-titulo);
+}
+
+.hero-in--simples { padding-bottom: 72px; }

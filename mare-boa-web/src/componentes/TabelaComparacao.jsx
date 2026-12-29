@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import SeloVeredito from './SeloVeredito.jsx';
+import FotoPraia from './inicio/FotoPraia.jsx';
 import { DIRECOES } from '../utils/direcao.js';
 import { ROTULOS_SEGURANCA } from '../utils/seguranca.js';
 import { num } from '../utils/serieHoras.js';
@@ -11,8 +12,8 @@ const LINHAS = [
     id: 'nota',
     rotulo: 'Nota',
     celula: (p) => (
-      <div className="comp__nota">
-        <span className="nota" data-v={p.veredito ?? 'sem_dados'}>{p.nota ?? '—'}</span>
+      <div className="cp-nota">
+        <span className="nota-q" data-v={p.veredito ?? 'sem_dados'}>{p.nota ?? '—'}</span>
         <SeloVeredito veredito={p.veredito} />
       </div>
     ),
@@ -26,7 +27,7 @@ const LINHAS = [
     celula: (p) =>
       vazio(p.onda_altura_m)
         ? '—'
-        : `${num(p.onda_altura_m, 1)} m${vazio(p.onda_periodo_s) ? '' : ` · ${num(p.onda_periodo_s, 0)} s`}`,
+        : `${num(p.onda_altura_m, 1)} m${vazio(p.onda_periodo_s) ? '' : `, ${num(p.onda_periodo_s, 0)} s`}`,
   },
   {
     id: 'chuva',
@@ -34,14 +35,14 @@ const LINHAS = [
     celula: (p) =>
       vazio(p.chuva_mm)
         ? '—'
-        : `${num(p.chuva_mm, 1)} mm${vazio(p.probabilidade_chuva) ? '' : ` · ${Math.round(p.probabilidade_chuva)}%`}`,
+        : `${num(p.chuva_mm, 1)} mm${vazio(p.probabilidade_chuva) ? '' : `, ${Math.round(p.probabilidade_chuva)}%`}`,
   },
   {
     id: 'seguranca',
     rotulo: 'Segurança',
     celula: (p) =>
       p.bloqueada ? (
-        <span className="comp__alerta">
+        <span className="cp-alerta">
           Bloqueada: {p.alertas_seguranca.map((a) => ROTULOS_SEGURANCA[a] ?? a).join(', ')}
         </span>
       ) : (
@@ -52,16 +53,17 @@ const LINHAS = [
 
 export default function TabelaComparacao({ praias, melhor }) {
   return (
-    <div className="comp__rolagem" tabIndex={0} role="region" aria-label="Comparação das praias. Role para os lados para ver todas">
-      <table className="comp">
+    <div className="cp-rolagem" tabIndex={0} role="region" aria-label="Comparação das praias. Role para os lados para ver todas">
+      <table className="cp-tabela">
         <caption className="so-leitor">Comparação das praias escolhidas no mesmo horário</caption>
         <thead>
           <tr>
             <th scope="col"><span className="so-leitor">Critério</span></th>
             {praias.map((p) => (
-              <th key={p.slug} scope="col" className={p.slug === melhor ? 'comp__melhor' : undefined}>
+              <th key={p.slug} scope="col" className={p.slug === melhor ? 'cp-melhor' : undefined}>
+                <span className="cp-foto"><FotoPraia slug={p.slug} /></span>
                 <Link to={`/praia/${p.slug}`}>{p.nome}</Link>
-                {p.slug === melhor && <span className="comp__selo">Melhor escolha</span>}
+                {p.slug === melhor && <span className="cp-selo">Melhor escolha</span>}
               </th>
             ))}
           </tr>
@@ -71,7 +73,7 @@ export default function TabelaComparacao({ praias, melhor }) {
             <tr key={linha.id}>
               <th scope="row">{linha.rotulo}</th>
               {praias.map((p) => (
-                <td key={p.slug} className={p.slug === melhor ? 'comp__melhor' : undefined}>
+                <td key={p.slug} className={p.slug === melhor ? 'cp-melhor' : undefined}>
                   {linha.celula(p)}
                 </td>
               ))}

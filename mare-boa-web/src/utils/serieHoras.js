@@ -39,6 +39,7 @@ export function linhasDoGrafico(horas) {
       uv: h.indice_uv,
       nota: h.nota,
       veredito: h.veredito,
+      bloqueada: h.bloqueada,
     };
   });
 }
