@@ -139,3 +139,4 @@
 .dica p { margin: 0; }
 .dica__hora { margin-bottom: 4px !important; font-weight: 700; }
 .dica__linha { display: flex; align-items: center; gap: 6px; }
+.regua-g__legenda { margin: 6px 0 0; font-size: 13px; color: var(--nevoa); }

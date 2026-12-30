@@ -76,6 +76,25 @@ function LinhaJanela({ titulo, dia, veredictos }) {
   );
 }
 
+function textoDaReguaDoDia({ horasDaRegua, ehHoje, horaAgora, janelaInteira, janelaRestante, motivos }) {
+  if (horasDaRegua.length > 0 && horasDaRegua.every((l) => l.bloqueada)) {
+    return `Nenhuma hora liberada neste dia${motivos ? `: ${motivos}` : ''}.`;
+  }
+  const liberadas = horasDaRegua.filter((l) => l.nota !== null && !l.bloqueada);
+  const diaAcabou = ehHoje && horaAgora > 17;
+  const candidatas = ehHoje && !diaAcabou ? liberadas.filter((l) => l.hora >= horaAgora) : liberadas;
+  const melhorHora = extremo(candidatas, 'nota');
+  const descreve = (j) => `das ${faixaJanela(j)}, com nota média ${j.nota_media}`;
+
+  if (diaAcabou) {
+    return `Hoje já terminou. ${janelaInteira ? `A melhor janela foi ${descreve(janelaInteira)}.` : 'Não houve uma janela de 2 horas seguidas com boa nota.'}${melhorHora ? ` A melhor hora foi às ${melhorHora.rotulo}, nota ${melhorHora.valor}.` : ''}`;
+  }
+  if (ehHoje) {
+    return `${melhorHora ? `Para o resto do dia, a melhor hora é às ${melhorHora.rotulo}, nota ${melhorHora.valor}.` : 'Não há mais horas liberadas hoje.'} ${janelaRestante ? `A melhor janela vai ${descreve(janelaRestante)}.` : 'Não há mais uma janela de 2 horas seguidas com boa nota.'}`;
+  }
+  return `${melhorHora ? `A melhor hora é às ${melhorHora.rotulo}, nota ${melhorHora.valor}.` : 'Sem notas neste dia.'} ${janelaInteira ? `A melhor janela vai ${descreve(janelaInteira)}.` : 'Não há uma janela de 2 horas seguidas com boa nota.'}`;
+}
+
 export default function Praia() {
   const { slug } = useParams();
   const [{ esporte: preferido, nivel }, atualizarPrefs] = usePreferencias();
@@ -161,8 +180,22 @@ export default function Praia() {
     document.getElementById('t-horas')?.scrollIntoView({ block: 'start' });
   };
 
-  // Mesmas horas da régua (5h às 17h): fora delas ninguém pratica, e a nota só distorceria o resumo
-  const notaMax = extremo(lin.filter((l) => l.hora >= 5 && l.hora <= 17), 'nota');
+  // Texto da régua: só as horas mostradas (5h às 17h) e liberadas; hora bloqueada tem nota 0 por segurança
+  const horasDaRegua = lin.filter((l) => l.hora >= 5 && l.hora <= 17);
+  const resumoDoDia = dias[indiceDia] ? semana.data?.dias.find((d) => d.data === dias[indiceDia].chave) : null;
+  const motivosDoDia = (resumoDoDia?.alertas_seguranca ?? []).map((a) => ROTULOS_SEGURANCA[a] ?? a).join(', ');
+  const horaAgoraNum = horaFortaleza(new Date());
+  const diaAcabou = indiceDia === 0 && horaAgoraNum > 17;
+  const textoDaRegua = textoDaReguaDoDia({
+    horasDaRegua,
+    ehHoje: indiceDia === 0,
+    horaAgora: horaAgoraNum,
+    janelaInteira: janelaDoDia,
+    janelaRestante: e?.hoje?.janela ?? null,
+    motivos: motivosDoDia,
+  });
+  // Hoje, o contorno marca a janela do que ainda vem; com o dia encerrado, a que já aconteceu
+  const janelaContorno = indiceDia === 0 && !diaAcabou ? (e?.hoje?.janela ?? null) : janelaDoDia;
   const ventoMax = extremo(lin, 'vento');
   const rajadaMax = extremo(lin, 'rajada');
   const ondaMax = extremo(lin, 'onda');
@@ -284,13 +317,11 @@ export default function Praia() {
           <div className="pr-painel pr-regua">
             <div className="pr-secao__cab">
               <h3>Nota por hora</h3>
-              <p>
-                {notaMax ? `Das 5h às 17h, a melhor hora é ${notaMax.rotulo}, nota ${notaMax.valor}.` : 'Sem notas neste dia.'} O contorno marca a melhor janela.
-              </p>
+              <p>{textoDaRegua}</p>
             </div>
             <ReguaGrande
               linhas={lin}
-              janela={janelaDoDia}
+              janela={janelaContorno}
               horaAgora={indiceDia === 0 ? horaFortaleza(new Date()) : null}
             />
           </div>
